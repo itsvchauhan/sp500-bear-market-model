@@ -1,0 +1,7 @@
+# Price data: not covered by a license that lets me share all of it (see README)
+data/*.csv
+
+.ipynb_checkpoints/
+__pycache__/
+.pytest_cache/
+.venv/
