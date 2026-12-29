@@ -1,55 +1,81 @@
-# S&P 500 Bear Market Model
+<p align="center">
+  <img src="docs/animations/banner.svg" alt="The 50-day average of the S&P 500 in 12 bear markets from 1929 to 2022, each with its fitted curve" width="100%">
+</p>
 
-This project fits curves to the 50-day moving average of the S&P 500 in 12 bear markets, from 1929 to 2022, and tests whether the patterns in those curves can estimate when a bear market bottoms. The curves describe past bear markets well. They do not predict new ones.
+**A study of the shape of 12 S&P 500 bear markets, from 1929 to 2022.** I fitted a curve to the 50-day average of each one, used calculus to find its peak, steepest fall and bottom, then tested whether those patterns could work as a signal for when a bear market ends.
 
-![Fitted curves for 12 bear markets](charts/all_12_models.png)
+The curves describe past bear markets well, but they don't predict new ones. I treat this as a learning project in quant research: turning an idea into a signal, testing it fairly and being honest about the result.
 
-The full analysis is in [bear_market_analysis.ipynb](bear_market_analysis.ipynb), with its outputs saved, so you can read it here without running it.
+**Jump to:** [How it works](#how-it-works) · [Does it work as a signal?](#does-it-work-as-a-signal) · [What I learned](#what-i-learned) · [What I'd improve](#what-id-improve) · [Run it](#run-it)
+
+---
 
 ## How it works
 
-- A **death cross** is when the 50-day average falls below the 200-day average. A **golden cross** is when it rises back above. I measure each bear market from one to the other.
-- A bear market here is a death cross that meets four conditions:
-  1. The index falls at least 20% from its peak before the golden cross.
-  2. The peak is within the past 250 market days (about a year) and is the highest close in 3 years.
-  3. At least two calendar months separate the death and golden crosses.
-  4. The lowest close comes on or after the day of the death cross.
-- The code applies these to all 50 completed death crosses since 1929, and 12 meet them. I picked the 12 by hand first, then wrote the conditions to state what they have in common.
-- The 50-day average is turned into a percent return since the death cross.
-- Each bear market gets a fifth-degree polynomial, fitted by least squares. Its derivatives give the peak, the bottom and the inflection points.
+### 1. Find the bear markets
 
-## Main results
+<img src="docs/animations/crosses.svg" alt="In the 2007 bear market the 50-day average fell below the 200-day average on December 21, 2007 and rose back above it on June 23, 2009, 377 market days later" width="100%">
 
-- Desmos and Python give the same 12 equations to five decimal places. r² runs from 0.84 (1946) to 0.98 (1966).
-- A high r² is easy to get here. The 50-day average is smooth, so nearby points are almost the same number. It does not mean the model can predict.
-- I predicted when the 50-day average would bottom in each bear market, using only the ones before it. The first three were only used to learn from, which leaves 9 predictions. Neither of my patterns beats a simple guess:
+Each bear market runs from its **death cross**, when the 50-day average falls below the 200-day, to its **golden cross**, when it rises back above. I picked 12 by hand, then wrote four rules that state what they have in common. Of the 50 completed death crosses since 1929, exactly those 12 pass.
 
-| Method | Average miss (market days) |
-|---|---|
-| Median of earlier bear markets | 143 |
-| Average of earlier bear markets | 152 |
-| My slope pattern | 253 |
-| My peak pattern | 273 |
+<details>
+<summary>The four rules</summary>
 
-![Average miss for each method](charts/held_out_test.png)
+1. The index falls at least 20% from its peak before the golden cross.
+2. The peak is within the past 250 market days (about a year) and is the highest close in 3 years.
+3. At least two calendar months separate the death and golden crosses.
+4. The lowest close comes on or after the day of the death cross.
 
-- On hidden stretches in the middle of a bear market, the quintic missed by 3.78 percentage points and the cubic by 3.93. On the first and last stretches, the quintic missed by 42.30 and the cubic by 12.22. A fifth-degree curve is risky to extend past its data.
+</details>
 
-## What didn't work
+### 2. Fit a curve to each one
 
-- **Peak versus bottom.** With 7 models, the day of a model's peak (negative, because it is before the death cross) and the day of its bottom have r = -0.91. That leaves out 1973 and 2000, which I removed by hand as outliers. With all 9 models that have both a peak and a bottom, r = -0.42.
-- **Slope versus bottom.** The fit has an r² of 0.65 with the 8 models I kept. With all 11 that have a bottom, it is worse than using the average.
-- **A repeating cycle.** The best sine curve through the 12 bear market lengths has a period of about 25 years and an r² of 0.62. But 12% to 26% of random orders of the same lengths fit just as well, so I don't count it as a cycle.
+<img src="docs/animations/fit.svg" alt="Curves fitted to the 2007 bear market: a straight line has an r squared of 0.81, a cubic 0.95 and a quintic 0.98" width="100%">
 
-  ![Bear market lengths and the best sine curve](charts/length_cycle.png)
+The 50-day average becomes a percent return since the death cross, so a crash in 1929 can be compared with one in 2022. Each bear market then gets a fifth-degree polynomial, fitted by least squares. I first did this in Desmos, and Python gives the same 12 equations to five decimal places.
 
-## Limits
+### 3. Use calculus to read the curve
 
-12 bear markets is a small sample. The four conditions can only be checked once a bear market is over, so they can't identify one as it starts. This is not a prediction tool or a trading strategy.
+<img src="docs/animations/derivatives.svg" alt="A tangent line slides along the 2007 fitted curve. It is flat at the peak, 86 market days before the death cross, steepest 238 days after it, and flat again at the bottom, 328 days after it" width="100%">
 
-## How to run it
+The first derivative finds the peak and the bottom, and the second finds where the fall is steepest. For 2007, the curve bottoms on day 328. The real 50-day average bottomed on day 326.
 
-Tested with Python 3.12.
+### All 12 models
+
+<img src="charts/all_12_models.png" alt="Fitted curves for all 12 bear markets, with r squared from 0.84 in 1946 to 0.98 in 1966, 1973 and 2007" width="100%">
+
+r² runs from 0.84 to 0.98. That sounds strong, but a 50-day average is smooth, so a high r² is easy to get and doesn't mean the model can predict.
+
+---
+
+## Does it work as a signal?
+
+**No.** I predicted each bottom using only the bear markets that came before it, which leaves 9 predictions. My two patterns missed by 253 and 273 market days on average. Guessing the median of the earlier bear markets missed by 143.
+
+The full tests are in the [notebook](bear_market_analysis.ipynb).
+
+## What I learned
+
+- **Fitting isn't predicting.** A curve drawn through a finished bear market already knows where the bottom is. An investor on the day of the death cross doesn't.
+- **Removing outliers can create a pattern.** The link between peak and bottom looked strong with 7 models (r = -0.91). With all 9 that have both points, it fell to -0.42.
+- **More flexible isn't better.** The quintic fits best, but on hidden stretches at either end it missed by 42.30 percentage points, against 12.22 for a cubic.
+- **Check patterns against chance.** Bear market lengths seemed to follow a 25-year cycle, but 12% to 26% of random orders fit just as well.
+- **Always have a baseline.** Without the simple guess to compare against, I wouldn't know the signal was weak.
+
+## What I'd improve
+
+- **More data.** 12 bear markets is a small sample. Running the same rules on other countries' indexes would add more.
+- **Better inputs.** Use only what is known on the day, such as volatility, how far the index has already fallen, interest rates and credit spreads.
+- **A better question.** Estimate the chance that the bottom comes within the next few months, instead of naming one day.
+- **Simpler models.** Start with fewer parameters, and add more only if they help on data the model hasn't seen.
+
+---
+
+## Run it
+
+Everything is in [`bear_market_analysis.ipynb`](bear_market_analysis.ipynb), with its outputs saved, so you can read it on GitHub without running anything.
+
+To run it yourself (tested with Python 3.12):
 
 ```
 pip install -r requirements.txt
@@ -58,9 +84,11 @@ jupyter notebook bear_market_analysis.ipynb
 
 `pytest` runs the tests. The notebook needs two data files, which you have to rebuild first.
 
-## Data
+<details>
+<summary>Data sources and how to rebuild the files</summary>
+<br>
 
-The closing prices for the 12 bear markets came from [Henry Han's S&P 500 dataset on Kaggle](https://www.kaggle.com/datasets/henryhan117/sp-500-historical-data) and [Nasdaq](https://www.nasdaq.com/market-activity/index/spx/historical), checked against [Yahoo Finance](https://finance.yahoo.com/quote/%5EGSPC/history/). The full price history, used to apply the four conditions, came from Yahoo Finance.
+The closing prices for the 12 bear markets came from [Henry Han's S&P 500 dataset on Kaggle](https://www.kaggle.com/datasets/henryhan117/sp-500-historical-data) and [Nasdaq](https://www.nasdaq.com/market-activity/index/spx/historical), checked against [Yahoo Finance](https://finance.yahoo.com/quote/%5EGSPC/history/). The full price history, used to apply the four rules, came from Yahoo Finance.
 
 The data files are not in this repo. Kaggle lists its dataset under an [open database license](http://opendatacommons.org/licenses/dbcl/1.0/), but that file ends in November 2020. I found no license that lets me share the Nasdaq or Yahoo Finance prices.
 
@@ -97,5 +125,13 @@ for year, (cross, first, last) in markets.items():
     parts.append(g)
 pd.concat(parts).to_csv("data/bear_market_data.csv", index=False)
 ```
+
+</details>
+
+## Built with
+
+Python, pandas, NumPy, Matplotlib and Jupyter. First done in Excel and Desmos for a math report, then rebuilt in Python to check it.
+
+This is not a prediction tool or a trading strategy.
 
 Vansh Chauhan
