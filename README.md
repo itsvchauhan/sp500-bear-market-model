@@ -92,7 +92,7 @@ I predicted each bottom using only the slices that had already ended. The first 
 
 The steepest fall was the most accurate, but only by a few days. Every model struggles in the bear markets, where the bottom comes much later.
 
-**Learning from 12 or from 50.** Learning from only the 12 bear markets makes model 4 the best at predicting bear markets. But over all 40 death crosses, every model did better when it learned from all 50:
+**Learning from 12 or from 50.** Learning from only the 12 bear markets makes model 4 the best at predicting bear markets. But over all 40 death crosses, every model missed by less when it learned from all 50:
 
 | | Miss in bear markets, from 12 | From 50 | Miss in all 40, from 12 | From 50 | Return since 1947, from 12 | From 50 |
 |---|---|---|---|---|---|---|
@@ -146,6 +146,23 @@ So far it has picked the steepest fall at all 40 death crosses, so the other thr
 - **It gave up protection.** It buys back early and is in the market 93% of the time, so its worst fall was 53%, against 34% for trading only at the crosses.
 - **It could be luck.** 25% of randomly timed versions matched its return since 1947, and 71% did since 1988.
 - **Perfect timing would be worth a lot.** Buying at every real bottom would have returned 13.6% a year, so better predictions would matter.
+
+### What if you could spot a bear market?
+
+The 12 bear markets strangely show a stronger fit than all 50 death crosses. So I tested what would happen if an investor could tell, on the day, which death crosses become bear markets, and only sold at those. This uses hindsight, so nobody could trade it yet:
+
+| | Annualized return since 1947, trading every death cross | Selling only at bear markets |
+|---|---|---|
+| My strategy, learning from only the 12 bear markets | 6.6% | **9.2%** |
+| My strategy, learning from all 50 death crosses | 7.7% | 8.8% |
+| Median guess, from all 50 | 7.4% | 8.8% |
+| Median guess, from only the 12 bear markets | 6.7% | 9.7% |
+| Cross-only | 6.9% | 10.0% |
+| Buy-and-hold | 8.0% | 8.0% |
+
+**The 12 bear market version would beat buy-and-hold.** So if I can develop a way to tell a regular death cross from an impending bear market, that model could do well.
+
+Two cautions. The stronger fit can also come from the small sample, because a flexible curve can fit 12 points by luck. And two simpler strategies gain even more, guessing the median bottom of past bear markets and trading only at the crosses, so most of the value is in spotting the bear market, not in predicting its bottom.
 
 The full study, with its checks, is in the [notebook](bear_market_analysis.ipynb).
 
@@ -220,11 +237,11 @@ Built with Python, pandas, NumPy, Matplotlib and Jupyter.
 
 ## Next steps
 
-The system uses one model at a time, and each model uses one fact. The obvious next step is to **fuse all four into a single machine learning model**:
+The system uses one model at a time, and each model uses one fact. The obvious next step is to **fuse all four into a machine learning model**:
 
-1. **Use the four models as features,** and let the model learn how much weight to give each.
-2. **Add more features that are known on the day,** such as volatility, trading volume, interest rates, credit spreads, unemployment and how expensive the index is compared to its earnings.
-3. **Split the question in two.** First predict if the death cross will become a bear market, then predict the days until the bottom.
+1. **Predict if a death cross will become a bear market,** and only sell when it is likely. The test above shows that this is worth the most.
+2. **Then predict the bottom** with a model made for bear markets. It would use my four models as features, and learn how much weight to give each.
+3. **Add more features that are known on the day,** such as volatility, trading volume, interest rates, credit spreads, unemployment and how expensive the index is compared to its earnings.
 4. **Get more data** from the indexes of other countries, because a model with many features could memorize 50 death crosses.
 5. **Test it the same way,** using only the past, against the median guess, trading only at the crosses, and buy-and-hold.
 
