@@ -106,8 +106,18 @@ So the strategy does not rely on a predicted bottom. It uses the death cross and
 
 - **Where it gains and loses.** The index fell by 17.6% on average while the strategy was out during the 12 bear markets, and rose by 7.6% on average during the other 38 exits.
 - **The lower risk holds up. The return doesn't.** The drawdown was smaller than buy-and-hold with every cost, lag and pair of averages I tried. The return fell below buy-and-hold at a 0.25% cost or a two-day lag.
-- **Predicting the bottom didn't help.** Buying back on a predicted bottom never improved the Sharpe ratio or the drawdown.
+- **Predicting the bottom didn't help.** See the comparison below.
 - **Against chance.** From 1928, 3% of randomly timed versions matched the strategy's return. From 1988, 23% did, so the recent evidence is weaker.
+
+**Different ways to buy back.** Every version sells at the death cross. They differ in when they buy back, and none waits past the golden cross:
+
+| Buy back at | Annualized return, 1928 to 2026 | Since 1988, with dividends and interest |
+|---|---|---|
+| **Golden cross (the strategy)** | 6.1% | 10.0% |
+| Bottom predicted from the days since the peak | 6.1% | 9.4% |
+| Bottom predicted from the slope | 5.8% | 9.6% |
+| Median bottom of earlier bear markets | 6.0% | 9.7% |
+| Never sell (buy-and-hold) | 6.1% | 11.3% |
 
 The full tests are in the [notebook](bear_market_analysis.ipynb), and the code is in [`backtest.py`](backtest.py).
 
