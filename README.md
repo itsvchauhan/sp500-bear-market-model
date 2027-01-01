@@ -110,8 +110,18 @@ A poor guess of the day can still make a useful trade, so the next step tests wh
 **What the checks show:**
 
 - **The model rarely sets the day.** The golden cross came first 27 times, and 8 times the predicted bottom was already past. Of the 5 early buys, 2 beat waiting for the golden cross. The worst came in December 2001, when it paid 23% more than the price at the golden cross.
-- **The slope pattern did worse.** It returned 6.4% a year from 1947, with a 51% drawdown.
 - **Against chance.** From 1947, 36% of randomly timed versions matched the return, but only 2% matched the smaller drawdown.
+
+**A strategy for each model.** I ran the same rules with all four models setting the day to buy back:
+
+| Buy back at | Annualized return, 1947 to 2026 | Maximum drawdown | Annualized return, 1988 to 2026, with dividends and interest |
+|---|---|---|---|
+| Steepest fall, from the slope | 6.7% | -52.6% | 10.0% |
+| Bottom, from the slope | 6.4% | -51.2% | 9.6% |
+| **Bottom, from the peak (the strategy)** | 6.9% | -39.4% | 9.4% |
+| Halfway through the length from the sine cycle | 6.6% | -52.6% | 8.7% |
+
+The halfway idea assumes that bear markets are symmetric. They aren't: the median bottom came 84% of the way from the death cross to the golden cross.
 
 The full tests are in the [notebook](bear_market_analysis.ipynb), and the code is in [`backtest.py`](backtest.py).
 
@@ -130,6 +140,7 @@ The full tests are in the [notebook](bear_market_analysis.ipynb), and the code i
 - **More data.** 12 bear markets is a small sample. Running the same rules on other countries' indexes would add more.
 - **Better inputs.** Use only what is known on the day, such as volatility, how far the index has already fallen, interest rates and credit spreads.
 - **A better question.** Estimate the chance that the bottom comes within the next few months, instead of naming one day.
+- **Combine the models.** Machine learning could weight all of the features together instead of using one at a time. It would need far more than 12 bear markets to learn from.
 - **Simpler models.** Start with fewer parameters, and add more only if they help on data the model hasn't seen.
 
 ---

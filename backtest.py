@@ -50,7 +50,8 @@ def timed_signal(close, predict=predict_from_peak, bear_days=BEAR_DAYS):
     for day in death:
         end = next((g for g in golden if g > day), len(close))
         before = sma50.iloc[max(0, day - 250) : day]
-        now = {"days since 50SMA peak": day - close.index.get_loc(before.idxmax()),
+        now = {"year": close.index[day].year, "days after 1929": day - death[0],
+               "days since 50SMA peak": day - close.index.get_loc(before.idxmax()),
                "recent slope": (1 - sma50.iloc[day - 10] / sma50.iloc[day]) * 1000}
         wait = np.nan
         if len(past) >= FIRST:
@@ -60,7 +61,7 @@ def timed_signal(close, predict=predict_from_peak, bear_days=BEAR_DAYS):
         rows[close.index[day]] = {"wait": wait, "days to golden cross": end - day}
         if close.index[day] in bear_days and end < len(close):    # used only once this bear market is over
             bottom = int(np.argmin(sma50.iloc[day : end + 1]))
-            past = pd.concat([past, pd.DataFrame([now | {"bottom": bottom}])], ignore_index=True)
+            past = pd.concat([past, pd.DataFrame([now | {"bottom": bottom, "length": end - day}])], ignore_index=True)
     return signal, pd.DataFrame(rows).T
 
 
