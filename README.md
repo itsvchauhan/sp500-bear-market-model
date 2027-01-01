@@ -2,7 +2,11 @@
   <img src="docs/animations/banner.svg" alt="S&P 500 closing prices in 12 bear markets from 1929 to 2022, each with its lowest price marked" width="100%">
 </p>
 
-**Can you sell the S&P 500 at the start of a downturn and buy it back at the bottom?** I tested this on 99 years of prices. I sliced the history with moving averages, built four models that predict the bottom, and found the best one. I turned it into a trading strategy, then backtested it over 79 years, with costs and no look-ahead.
+An end-to-end quantitative research project:
+
+**Time-Series Analysis (50- and 200-day SMAs) → Model Historical Bear Markets → Predictive Signal → Rule-Based Trading Strategy → Measure and Backtest**
+
+**Can you sell the S&P 500 at the start of a downturn and buy it back at the bottom?** I tested this on 99 years of prices, or 24,865 market days. I sliced the history with moving averages, built four models that predict the bottom, and found the best one. I turned it into a trading strategy, then backtested it over 79 years, with costs and no look-ahead.
 
 I compared it with three simpler strategies. The first two are widely used, and the third is a basic version of my own idea:
 
@@ -10,7 +14,7 @@ I compared it with three simpler strategies. The first two are widely used, and 
 - **Cross-only:** sell at a death cross, when the 50-day average falls below the 200-day, and buy back at the golden cross, when it rises above it again. Traders widely follow these two signals.
 - **Median guess:** sell at a death cross, and always buy back after the median number of days that past falls took to reach the bottom. It tests if my models add anything.
 
-**The answer: my strategy beat the simpler ways of timing the market, but not buy-and-hold.**
+**The answer: my strategy beat the simpler ways of timing the market, but not buy-and-hold.** The traditional strategy is still the best, which shows how hard it is to time the market.
 
 | | Annualized return, 1947 to 2026 | After inflation | Worst fall | Average fall | Annualized return, 1988 to 2026, with dividends and interest |
 |---|---|---|---|---|---|
@@ -27,6 +31,8 @@ The first four columns use prices only, with cash earning nothing. The average f
 ---
 
 ## The research process
+
+The same process as five steps:
 
 **Slice with SMAs → Create a dataset → Build 4 models → Find the best predictor → Backtest**
 
@@ -66,7 +72,7 @@ The bear markets took a median of 224 market days to reach the bottom, and the o
 
 ### 3. Build four models
 
-Each model uses one fact to predict the day of the bottom:
+Each model uses one fact to predict the day of the bottom. I kept all four in the report as tests of my ideas, even the ones that turned out not to help:
 
 | Model | Idea | Form |
 |---|---|---|
@@ -147,7 +153,7 @@ This is a long-term, passive strategy that trades about once a year. It is not m
 The flat parts of a line are the times that the strategy was out of the market. They are easy to see for the cross-only strategy, which stayed out for up to 634 market days. My strategy also sold 40 times, but it was out for a median of only 28 market days, so its flat parts are hard to see on a chart of 79 years.
 
 - **Learning from all 50 death crosses beat learning from the 12 bear markets,** by 1.1 points a year since 1947. The rest of this list is about that version.
-- **It beat trading only at the crosses,** by 0.8 points a year since 1947 and 0.4 since 1988. Buying back early beat waiting for the golden cross 24 times out of 34.
+- **It beat trading only at the crosses,** by 0.8 points a year since 1947 and 0.4 since 1988. Buying back early beat waiting for the golden cross 24 times out of 34. But guessing the bottom also gets some wrong, and the largest losses came in the worst bear markets, like 2000 and 2007.
 - **Sometimes the death cross comes too late.** The lowest price came within 10 market days of 19 of the 50 death crosses. At a regular death cross, a median of 73% of the fall was already over.
 - **Many death crosses are false alarms.** 38 of the 50 did not become bear markets, and after 20 of them the index fell less than 5%.
 - **Trading only at the crosses works better in large falls.** It bought back at a lower price in 7 of the 9 bear markets, while my strategy did in 22 of the 31 regular ones. So one strategy does not fit every death cross.
@@ -258,7 +264,7 @@ Built with Python, pandas, NumPy, Matplotlib and Jupyter.
 
 The strategy uses only the best of the four models, and that model uses one fact. The obvious next step is to **fuse all four into a machine learning model**:
 
-1. **Predict if a death cross will become a bear market,** and only sell when it is likely. The test above shows that this is worth the most.
+1. **Predict if a death cross will become a bear market,** and only sell when it is likely. The [hindsight test](#what-if-you-could-spot-a-bear-market) shows that this is worth the most.
 2. **Then predict the bottom** with a model made for bear markets. It would use my four models as features, and learn how much weight to give each.
 3. **Add more features that are known on the day,** such as volatility, trading volume, interest rates, credit spreads, unemployment and how expensive the index is compared to its earnings.
 4. **Use market sentiment and news, and not only prices,** to filter out false alarms, and to work out what kind of fall it is and how long it will last.

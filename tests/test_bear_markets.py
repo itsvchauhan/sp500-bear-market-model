@@ -102,8 +102,8 @@ def test_best_sine_finds_a_real_wave():
     t = np.linspace(0, 230, 12)
     wave = 3 + np.sin(2 * np.pi * t / (40 * 2.51))
     r2, period = nb["best_sine"](t, wave, np.arange(20, 101))
-    assert r2[0] == pytest.approx(1)
-    assert period[0] == 40
+    assert r2 == pytest.approx(1)
+    assert period == 40
 
 
 def prices(values):
