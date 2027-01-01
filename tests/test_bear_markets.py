@@ -7,6 +7,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 import pytest
+from scipy.optimize import minimize
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
@@ -16,7 +17,7 @@ import backtest as bt  # noqa: E402
 def notebook_functions():
     """Collect every function defined in the notebook, without running the notebook."""
     cells = json.loads((ROOT / "bear_market_analysis.ipynb").read_text(encoding="utf-8"))["cells"]
-    names = {"np": np, "pd": pd}
+    names = {"np": np, "pd": pd, "minimize": minimize}
     for cell in cells:
         if cell["cell_type"] == "code":
             tree = ast.parse("".join(cell["source"]))
@@ -52,6 +53,45 @@ def test_fit_recovers_a_known_curve():
     x = np.linspace(-1, 3, 50)
     true = [0.5, -1, 2, -3, 4, 0]
     assert np.allclose(nb["fit_curve"](x, np.polyval(true, x)), true)
+
+
+def test_forced_shape_keeps_a_curve_that_already_has_it():
+    # x^3 - 3x is concave down before 0 and concave up after it
+    x = np.linspace(-2, 2, 200)
+    y = x**3 - 3 * x
+    coefs, switch = nb["fit_shape"](x, y)
+    assert np.allclose(np.polyval(coefs, x), y, atol=0.01)
+    assert switch == pytest.approx(0, abs=0.1)
+
+
+def test_forced_shape_has_one_hill_then_one_valley():
+    # A wave with three bends, which a normal quintic follows
+    x = np.linspace(-1, 3, 200)
+    y = -10 * x + 8 * np.sin(4 * x)
+    coefs, switch = nb["fit_shape"](x, y)
+    bend = np.polyval(np.polyder(coefs, 2), x)
+    small, step = 0.02 * np.abs(bend).max(), 4 / 59      # the shape is checked on 60 days, this far apart
+    assert (bend[x < switch - step] <= small).all() and (bend[x > switch + step] >= -small).all()
+    free = np.polyval(nb["fit_curve"](x, y), x)
+    assert ((y - free) ** 2).sum() <= ((y - np.polyval(coefs, x)) ** 2).sum()
+
+
+def test_shape_features_stay_inside_the_sample():
+    # x^3 - 3x peaks at -1 and bottoms at 1, and the second sample starts after the peak
+    found = nb["shape_features"](np.linspace(-2, 2, 50), [0, 0, 1, 0, -3, 0], 0.0)
+    assert [found[k] for k in ["slope at death cross", "local max", "local min"]] == pytest.approx([-3, -1, 1])
+    assert np.isnan(nb["shape_features"](np.linspace(-0.5, 2, 50), [0, 0, 1, 0, -3, 0], 0.0)["local max"])
+
+
+def test_strategy_learns_from_prices():
+    close = made_up_cycles()
+    plain = bt.cross_signal(close)
+    bears = list(plain.index[plain.diff() == -1])
+    seen = []
+    bt.timed_signal(close, lambda past, now: seen.append((len(past), now["days since peak"])) or 20, set(bears))
+    for count, days in seen:
+        day = close.index.get_loc(bears[count])
+        assert close.iloc[day - days] == close.iloc[max(0, day - 250) : day].max()
 
 
 def test_r_squared():

@@ -26,9 +26,9 @@ def cross_signal(close, fast=50, slow=200):
 
 
 def predict_from_peak(past, now):
-    """The peak pattern: a straight line from the days since the 50-day average peaked to the days until the bottom."""
-    line = np.polyfit(past["days since 50SMA peak"], past["bottom"], 1)
-    return np.polyval(line, now["days since 50SMA peak"])
+    """The peak pattern: a straight line from the days since the price peaked to the days until its bottom."""
+    line = np.polyfit(past["days since peak"], past["bottom"], 1)
+    return np.polyval(line, now["days since peak"])
 
 
 def predict_median(past, now):
@@ -41,11 +41,11 @@ def timed_signal(close, predict=predict_from_peak, bear_days=BEAR_DAYS, inputs=N
 
     Returns the signal and one row per death cross. Each prediction learns only from bear markets that had already
     ended. Until there are enough of them, the signal waits for the golden cross.
-    `inputs` is the series that the peak and slope are measured on, and `target` is the series whose lowest day is
-    predicted. Both are the 50-day average unless given.
+    The moving averages only mark the crosses. `inputs` is the series that the peak and slope are measured on, and
+    `target` is the series whose lowest day is predicted. Both are the closing prices unless given.
     """
-    signal, sma50 = cross_signal(close), close.rolling(50).mean()
-    inputs, target = sma50 if inputs is None else inputs, sma50 if target is None else target
+    signal = cross_signal(close)
+    inputs, target = close if inputs is None else inputs, close if target is None else target
     change = signal.dropna().diff()
     death = [close.index.get_loc(day) for day in change.index[change == -1]]
     golden = [close.index.get_loc(day) for day in change.index[change == 1]]
@@ -54,7 +54,7 @@ def timed_signal(close, predict=predict_from_peak, bear_days=BEAR_DAYS, inputs=N
         end = next((g for g in golden if g > day), len(close))
         before = inputs.iloc[max(0, day - 250) : day]
         now = {"year": close.index[day].year, "days after 1929": day - death[0],
-               "days since 50SMA peak": day - close.index.get_loc(before.idxmax()),
+               "days since peak": day - close.index.get_loc(before.idxmax()),
                "recent slope": (1 - inputs.iloc[day - 10] / inputs.iloc[day]) * 1000}
         wait = np.nan
         if len(past) >= FIRST:
