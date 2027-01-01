@@ -123,6 +123,8 @@ A poor guess of the day can still make a useful trade, so the next step tests wh
 
 The halfway idea assumes that bear markets are symmetric. They aren't: the median bottom came 84% of the way from the death cross to the golden cross.
 
+**What perfect timing would earn.** Selling at every death cross and buying back at the real bottom would have returned 13.6% a year from 1947, against 8.0% for buy-and-hold. This uses hindsight, so nobody could trade it. It shows that the idea is worth a lot if the predictions improve, and that mine are not accurate enough yet.
+
 The full tests are in the [notebook](bear_market_analysis.ipynb), and the code is in [`backtest.py`](backtest.py).
 
 ## What I learned
@@ -140,6 +142,7 @@ The full tests are in the [notebook](bear_market_analysis.ipynb), and the code i
 - **More data.** 12 bear markets is a small sample. Running the same rules on other countries' indexes would add more.
 - **Better inputs.** Use only what is known on the day, such as volatility, how far the index has already fallen, interest rates and credit spreads.
 - **A better question.** Estimate the chance that the bottom comes within the next few months, instead of naming one day.
+- **Predict the lowest price.** My models predict the lowest 50-day average, which comes after the lowest price. Even perfect timing of the average would have returned 9.8% a year, against 13.6% for the price.
 - **Combine the models.** Machine learning could weight all of the features together instead of using one at a time. It would need far more than 12 bear markets to learn from.
 - **Simpler models.** Start with fewer parameters, and add more only if they help on data the model hasn't seen.
 
