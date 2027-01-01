@@ -1,4 +1,4 @@
-"""Small tests for the notebook's functions and the backtest. Run with: pytest"""
+"""Small tests for the models, the backtest and the Trial 1 notebook. Run with: pytest"""
 import ast
 import json
 import sys
@@ -7,17 +7,17 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 import pytest
-from scipy.optimize import minimize
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 import backtest as bt  # noqa: E402
+import models as m  # noqa: E402
 
 
 def notebook_functions():
-    """Collect every function defined in the notebook, without running the notebook."""
-    cells = json.loads((ROOT / "bear_market_analysis.ipynb").read_text(encoding="utf-8"))["cells"]
-    names = {"np": np, "pd": pd, "minimize": minimize}
+    """Collect every function defined in the Trial 1 notebook, without running the notebook."""
+    cells = json.loads((ROOT / "trial_1_quintic_models.ipynb").read_text(encoding="utf-8"))["cells"]
+    names = {"np": np, "pd": pd}
     for cell in cells:
         if cell["cell_type"] == "code":
             tree = ast.parse("".join(cell["source"]))
@@ -53,45 +53,6 @@ def test_fit_recovers_a_known_curve():
     x = np.linspace(-1, 3, 50)
     true = [0.5, -1, 2, -3, 4, 0]
     assert np.allclose(nb["fit_curve"](x, np.polyval(true, x)), true)
-
-
-def test_forced_shape_keeps_a_curve_that_already_has_it():
-    # x^3 - 3x is concave down before 0 and concave up after it
-    x = np.linspace(-2, 2, 200)
-    y = x**3 - 3 * x
-    coefs, switch = nb["fit_shape"](x, y)
-    assert np.allclose(np.polyval(coefs, x), y, atol=0.01)
-    assert switch == pytest.approx(0, abs=0.1)
-
-
-def test_forced_shape_has_one_hill_then_one_valley():
-    # A wave with three bends, which a normal quintic follows
-    x = np.linspace(-1, 3, 200)
-    y = -10 * x + 8 * np.sin(4 * x)
-    coefs, switch = nb["fit_shape"](x, y)
-    bend = np.polyval(np.polyder(coefs, 2), x)
-    small, step = 0.02 * np.abs(bend).max(), 4 / 59      # the shape is checked on 60 days, this far apart
-    assert (bend[x < switch - step] <= small).all() and (bend[x > switch + step] >= -small).all()
-    free = np.polyval(nb["fit_curve"](x, y), x)
-    assert ((y - free) ** 2).sum() <= ((y - np.polyval(coefs, x)) ** 2).sum()
-
-
-def test_shape_features_stay_inside_the_sample():
-    # x^3 - 3x peaks at -1 and bottoms at 1, and the second sample starts after the peak
-    found = nb["shape_features"](np.linspace(-2, 2, 50), [0, 0, 1, 0, -3, 0], 0.0)
-    assert [found[k] for k in ["slope at death cross", "local max", "local min"]] == pytest.approx([-3, -1, 1])
-    assert np.isnan(nb["shape_features"](np.linspace(-0.5, 2, 50), [0, 0, 1, 0, -3, 0], 0.0)["local max"])
-
-
-def test_strategy_learns_from_prices():
-    close = made_up_cycles()
-    plain = bt.cross_signal(close)
-    bears = list(plain.index[plain.diff() == -1])
-    seen = []
-    bt.timed_signal(close, lambda past, now: seen.append((len(past), now["days since peak"])) or 20, set(bears))
-    for count, days in seen:
-        day = close.index.get_loc(bears[count])
-        assert close.iloc[day - days] == close.iloc[max(0, day - 250) : day].max()
 
 
 def test_r_squared():
@@ -207,25 +168,65 @@ def made_up_cycles():
     return prices(100 * np.cumprod(1 + steps + rng.normal(0, 0.002, len(steps))))
 
 
+def test_slices_start_and_end_at_the_crosses():
+    (day, end), = m.find_slices(made_up_prices(low=120))
+    signal = bt.cross_signal(made_up_prices(low=120))
+    assert signal.iloc[day - 1] == 1 and (signal.iloc[day:end] == 0).all() and signal.iloc[end] == 1
+
+
+def test_dataset_measures_the_peak_slope_and_bottom():
+    close = made_up_prices(low=120)
+    row = m.make_dataset(close).iloc[0]
+    day = m.find_slices(close)[0][0]
+    peak, low = day - int(row["days since peak"]), day + int(row["bottom"])
+    assert close.iloc[peak] == close.max() or close.iloc[peak] == close.iloc[:day].max()
+    assert close.iloc[low] == close.iloc[day : day + int(row["length"]) + 1].min()
+    assert row["slope"] == pytest.approx((close.iloc[day] / close.iloc[peak] - 1) * 1e4 / (day - peak))
+    assert bool(row["bear market"])
+
+
+def test_models_recover_known_patterns():
+    slope = np.array([-5.0, -10.0, -20.0, -40.0])
+    past = pd.DataFrame({"slope": slope, "steepest fall": -400 / slope, "bottom": -800 / slope, "days since peak": [20, 40, 60, 80]})
+    now = {"slope": -16.0, "days since peak": 50}
+    assert m.steepest_fall(past, now) == pytest.approx(25)
+    assert m.slope_to_bottom(past, now) == pytest.approx(50)
+    assert m.peak_to_bottom(past.assign(bottom=3 * past["days since peak"] + 7), now) == pytest.approx(157)
+
+
+def test_half_cycle_predicts_half_of_a_real_wave():
+    t = np.linspace(0, 23000, 30)
+    wave = lambda t: 300 + 100 * np.sin(2 * np.pi * t / (40 * 251))
+    past = pd.DataFrame({"days since 1929": t, "length": wave(t)})
+    assert m.half_cycle(past, {"days since 1929": 24000}) == pytest.approx(wave(24000) / 2)
+
+
+def test_system_uses_the_most_accurate_model_so_far():
+    # The bottom is always 3 times the days since the peak, so model 3 is exact and must be chosen.
+    rng = np.random.default_rng(3)
+    past = pd.DataFrame({"slope": -rng.uniform(5, 30, 12), "days since peak": rng.integers(30, 200, 12),
+                         "days since 1929": np.arange(12) * 500, "length": rng.integers(50, 300, 12), "steepest fall": rng.integers(0, 200, 12)})
+    past["bottom"] = 3 * past["days since peak"]
+    system = m.BestSoFar()
+    assert system(past, {"slope": -10.0, "days since peak": 50, "days since 1929": 6000}) == pytest.approx(150)
+    assert system.picks == ["3. Days since peak"]
+
+
 def test_buys_back_after_the_predicted_wait():
     close = made_up_cycles()
-    plain = bt.cross_signal(close)
-    bears = list(plain.index[plain.diff() == -1])
-    signal, table = bt.timed_signal(close, lambda past, now: 20, set(bears))
-    assert table.wait.isna().sum() == bt.FIRST and (table.wait.dropna() == 20).all()
-    for cross in bears[bt.FIRST :]:
-        day = close.index.get_loc(cross)
+    signal, table = bt.timed_signal(close, lambda past, now: 20, first=3)
+    slices = m.find_slices(close)
+    assert len(table) == len(slices) - 3 and (table["predicted bottom"] == 20).all()
+    for day, _ in slices[3:]:
         assert (signal.iloc[day : day + 20] == 0).all() and signal.iloc[day + 20] == 1
 
 
-def test_model_never_uses_future_prices():
+@pytest.mark.parametrize("make_model", [lambda: m.steepest_fall, lambda: m.peak_to_bottom, lambda: m.BestSoFar(learn=3)])
+def test_model_never_uses_future_prices(make_model):
     close = made_up_cycles()
-    plain = bt.cross_signal(close)
-    bears = set(plain.index[plain.diff() == -1])
-    full = bt.timed_signal(close, bear_days=bears)[0]
+    full = bt.timed_signal(close, make_model(), first=4)[0]
     for cut in range(900, len(close), 97):
-        part = bt.timed_signal(close.iloc[:cut], bear_days=bears)[0]
-        assert part.equals(full.iloc[:cut])
+        assert bt.timed_signal(close.iloc[:cut], make_model(), first=4)[0].equals(full.iloc[:cut])
 
 
 @pytest.mark.skipif(not (ROOT / "data/bear_market_data.csv").exists(), reason="data file not in the repo")
@@ -246,3 +247,6 @@ def test_rule_gives_exactly_the_12_bear_markets():
     assert list(result.index[result.all(axis=1)].strftime("%Y-%m-%d")) == [
         "1929-11-22", "1937-05-21", "1946-08-28", "1962-05-07", "1966-04-28", "1969-06-23",
         "1973-04-18", "1981-07-02", "1987-11-05", "2000-10-30", "2007-12-21", "2022-03-14"]
+    data = m.make_dataset(closes)
+    assert len(data) == 50
+    assert list(data.index[data["bear market"]]) == list(result.index[result.all(axis=1)])

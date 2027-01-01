@@ -1,46 +1,41 @@
 <p align="center">
-  <img src="docs/animations/banner.svg" alt="The 50-day average of the S&P 500 in 12 bear markets from 1929 to 2022, each with its fitted curve" width="100%">
+  <img src="docs/animations/banner.svg" alt="S&P 500 closing prices in 12 bear markets from 1929 to 2022, each with its lowest price marked" width="100%">
 </p>
 
-**An end-to-end quant research project on 99 years of S&P 500 prices.** I used time-series analysis of the 50- and 200-day moving averages to find 12 historical bear markets, modelled their prices, and predicted when each one reaches its bottom. I then turned the predictions into a rule-based trading strategy that sells at a death cross and buys back at the predicted bottom. I backtested it against three benchmarks, with a one-day signal lag to prevent look-ahead bias and a cost on every trade.
+**Can you sell the S&P 500 at the start of a downturn and buy it back at the bottom?** I tested this on 99 years of prices. I sliced the history with moving averages, built four models that predict the bottom, and turned them into a trading strategy that always uses the most accurate model so far. I then backtested it over 79 years, with costs and no look-ahead.
 
-## The pipeline
-
-**Time-series analysis → Bear market models → Predictive signal → Trading strategy → Backtest**
-
-| Step | What I did | Result |
-|---|---|---|
-| **1. Time-series analysis** | Computed 50- and 200-day moving averages over 24,865 market days and found every death cross | 50 completed death crosses, 12 of them bear markets |
-| **2. Model historical bear markets** | Fitted a quintic curve to the closing prices of each one, with the second derivative constrained to give one hill and then one valley | Median r² of 0.85. The curves bottom 35 market days from the real low on average |
-| **3. Predictive signal** | Built 4 predictive models: 2 for the bottom, 1 for the steepest fall and 1 for the length of a bear market | None beat a simple guess on unseen bear markets. The one based on the peak times the strategy |
-| **4. Rule-based trading strategy** | Sell at a death cross, buy back at the predicted bottom, or at the golden cross if it comes first | 40 death crosses traded since 1947, each predicted only from earlier bear markets |
-| **5. Measure and backtest** | Compared annualized return and maximum drawdown with a simple crossover, a median guess and buy-and-hold, after costs | 6.8% a year with a 39% maximum drawdown, against 8.0% and 57% for buy-and-hold |
-
-### Backtest results
+**The answer: my strategy beat the simpler ways of timing the market, but not buy-and-hold.**
 
 | | Annualized return, 1947 to 2026 | Maximum drawdown | Annualized return, 1988 to 2026, with dividends and interest | Maximum drawdown |
 |---|---|---|---|---|
-| **Strategy: buy at the predicted bottom** | 6.8% | -39.5% | 9.6% | -33.8% |
-| Simple crossover: buy at the golden cross | 6.9% | -33.9% | 10.0% | -33.8% |
-| Median guess of the bottom | 6.7% | -40.0% | 9.9% | -33.8% |
+| **My strategy, learning from all 50 death crosses** | **7.7%** | -53.0% | **10.4%** | -51.5% |
+| My strategy, learning from only the 12 bear markets | 6.6% | -52.6% | 8.7% | -51.5% |
+| Median guess: always guess the median bottom | 7.4% | -52.6% | 10.5% | -51.5% |
+| Cross-only: trade only at the crosses | 6.9% | -33.9% | 10.0% | -33.8% |
 | Buy-and-hold | 8.0% | -56.8% | 11.3% | -55.3% |
 
-**The strategy cut the worst loss, but it did not beat the market's return.** Timing the bottom earned slightly less than the simple crossover in both periods. The first two columns use prices only, with cash earning nothing. Every trade costs 0.10%. Annualized return (also called CAGR) is the steady yearly growth rate that gives the same final value. The [notebook](bear_market_analysis.ipynb) also reports volatility and Sharpe ratio.
+The first two columns use prices only, with cash earning nothing. Annualized return is the steady yearly growth rate that gives the same final value.
 
-**Jump to:** [How it works](#how-it-works) · [Does it predict the bottom?](#does-it-predict-the-bottom) · [Strategy and backtest](#strategy-and-backtest) · [What I learned](#what-i-learned) · [What I'd improve](#what-id-improve) · [Run it](#run-it)
+**Jump to:** [The research process](#the-research-process) · [How the strategy works](#how-the-strategy-works) · [Results](#results) · [What I learned](#what-i-learned) · [Trial 1](#trial-1-the-quintic-models) · [Run it](#run-it) · [Next steps](#next-steps)
 
 ---
 
-## How it works
+## The research process
 
-### 1. Find the bear markets
+**Slice with SMAs → Create a dataset → Build 4 models → Find the best predictor → Backtest**
+
+### 1. Slice the price history with moving averages
 
 <img src="docs/animations/crosses.svg" alt="In the 2007 bear market the 50-day average fell below the 200-day average on December 21, 2007 and rose back above it on June 23, 2009, 377 market days later" width="100%">
 
-Each bear market runs from its **death cross**, when the 50-day average falls below the 200-day, to its **golden cross**, when it rises back above. I picked 12 by hand, then wrote four rules that state what they have in common. Of the 50 completed death crosses since 1929, exactly those 12 pass.
+Each slice runs from a **death cross**, when the 50-day average falls below the 200-day, to the next **golden cross**, when it rises back above. That gives 50 completed slices since 1929. The averages are only used for this, and everything else uses real closing prices.
+
+<img src="charts/slices.png" alt="The S&P 500 from 1927 to 2026 on a log scale, with the 12 bear markets and the 38 other death crosses shaded" width="100%">
+
+Only 12 of the 50 became bear markets. The models still learn from all 50, because on the day of a death cross nobody knows which kind it is.
 
 <details>
-<summary>The four rules</summary>
+<summary>The four conditions for a bear market</summary>
 
 1. The index falls at least 20% from its peak before the golden cross.
 2. The peak is within the past 250 market days (about a year) and is the highest close in 3 years.
@@ -49,132 +44,156 @@ Each bear market runs from its **death cross**, when the 50-day average falls be
 
 </details>
 
-### 2. Fit a curve to each one
+### 2. Create a dataset
 
-<img src="docs/animations/fit.svg" alt="Curves fitted to the 2007 bear market: a straight line has an r squared of 0.81, a cubic 0.95 and a quintic 0.98" width="100%">
+Each slice becomes one row, with three facts an investor knows on the day of the death cross:
 
-Each bear market becomes a percent change since its death cross, so a crash in 1929 can be compared with one in 2022. It then gets a fifth-degree polynomial, fitted by least squares. My first version fitted the 50-day average in Desmos, and Python gives the same 12 equations to five decimal places. The animations here show that version for 2007.
+- the average slope from the peak to the death cross
+- the number of days since the peak
+- the date
 
-### 3. Use calculus to read the curve
+It also has three facts that are only known once the slice is over: the day of the steepest fall, the day of the bottom (the lowest close) and the length.
 
-<img src="docs/animations/derivatives.svg" alt="A tangent line slides along the 2007 fitted curve. It is flat at the peak, 86 market days before the death cross, steepest 238 days after it, and flat again at the bottom, 328 days after it" width="100%">
+<img src="charts/bear_markets.png" alt="Closing prices around the 12 bear markets, with the peak and the bottom of each one marked" width="100%">
 
-The first derivative finds the peak and the bottom, and the second finds where the fall is steepest. For 2007, the curve bottoms on day 328. The real 50-day average bottomed on day 326.
+The bear markets took a median of 224 market days to reach the bottom, and the other slices took about 10. On the day of the cross, their slopes look almost the same. That is what makes this hard.
 
-**Linking the curve to real events.** The steepest fall is where losses stop speeding up, which I read as a shift in investor sentiment. For 2007 it lands on December 2, 2008. Allowing for the 25-day delay of the 50-day average gives October 27, a few weeks after the $700 billion bailout (TARP) was signed. The timing fits, but it doesn't prove a cause.
+### 3. Build four models
 
-### 4. Switch to prices and force the shape
+Each model uses one fact to predict the day of the bottom:
 
-The 50-day average turns late, and an investor buys at the price. So the final models are fitted to closing prices, and the averages only mark where each bear market starts and ends. The samples also include days before the death cross, so each curve covers the peak.
+| Model | Idea | Form |
+|---|---|---|
+| **1. Steepest fall** | The faster the fall so far, the sooner the worst of it comes. Buy then | days = k / slope |
+| **2. Slope to bottom** | The faster the fall so far, the sooner the bottom comes | days = k / slope |
+| **3. Days since peak** | The longer since the peak, the longer until the bottom | straight line |
+| **4. Half the cycle** | The length of a slice follows a cycle over time, and the bottom is halfway | sine wave |
 
-Prices are noisier, and a normal quintic can bend to follow the noise. So I required the second derivative to be negative before one inflection point and positive after it. This is constrained least squares: the rule sets the shape, and the data sets the dates.
+<img src="charts/four_models.png" alt="The four models fitted to all 50 death crosses. All four have an r squared close to 0" width="100%">
 
-<img src="charts/price_models.png" alt="Fitted curves for closing prices in all 12 bear markets, with r squared from 0.37 in 1987 to 0.95 in 1973" width="100%">
+None of them fits closely, with r² between -0.05 and 0.06. One fact explains very little about when the bottom comes.
 
-The fit is looser, with a median r² of 0.85 against 0.96 for the 50-day average. But the price curves bottom 35 market days from the real low on average, against 51. The 1987 crash took only a few days, so no smooth curve follows it well.
+**The same models on only the 12 bear markets.** This was my original sample. The sine wave looks much better here, with r² of 0.62 against 0.06. But 12 points are easy to fit: in Trial 1, 12% to 26% of randomly shuffled orders fit a sine wave just as well.
 
-### 5. Build predictive models
+<img src="charts/four_models_12_bear_markets.png" alt="The four models fitted to only the 12 bear markets. The sine wave has an r squared of 0.62, and the others are close to 0 or below" width="100%">
 
-On the day of a death cross, an investor already knows how steeply the price is falling and how long ago it peaked. I used the 12 price curves to build four models from facts like these:
+### 4. Find the best predictor
 
-| Model | Predicts | Fit on past bear markets | Test on unseen ones |
+I predicted each bottom using only the slices that had already ended. The first 10 are only for learning, which leaves 40 predictions.
+
+| | Average miss, all 40 | In the 9 bear markets | In the 31 others |
 |---|---|---|---|
-| Rational, from the slope at the death cross | Days to the steepest fall | r² = 0.48 (all 12) | Not tested alone |
-| Rational, from the slope at the death cross | Days to the bottom | r² = 0.29 (all 12) | Missed by 303 days |
-| Linear, from the days since the peak | Days to the bottom | r = -0.33 (11 with a peak) | Missed by 276 days |
-| Sine wave, from the date | Length of the bear market | r² = 0.62 (all 12) | No better than chance |
+| **1. Steepest fall** | **75 market days** | 180 | 44 |
+| 2. Slope to bottom | 82 | 152 | 62 |
+| 3. Days since peak | 108 | 161 | 92 |
+| 4. Half the cycle | 109 | 169 | 92 |
+| Median guess | 78 | 189 | 46 |
+| Always guess day 0 | 77 | 221 | 36 |
 
-My first version, on the 50-day average, looked stronger, with r = -0.91 for the peak pattern. That depended on two bear markets I had removed as outliers. With one forced shape, every curve has one inflection point, so I no longer remove any by hand.
+The steepest fall was the most accurate, but only by a few days. Every model struggles in the bear markets, where the bottom comes much later.
 
-<details>
-<summary>The 12 models of the 50-day average</summary>
-<br>
+**Learning from 12 or from 50.** Learning from only the 12 bear markets makes model 4 the best at predicting bear markets. But over all 40 death crosses, every model did better when it learned from all 50:
 
-<img src="charts/all_12_models.png" alt="Fitted curves for the 50-day average in all 12 bear markets, with r squared from 0.84 in 1946 to 0.98 in 1966, 1973 and 2007" width="100%">
+| | Miss in bear markets, from 12 | From 50 | Miss in all 40, from 12 | From 50 | Return since 1947, from 12 | From 50 |
+|---|---|---|---|---|---|---|
+| 1. Steepest fall | 154 | 180 | 121 | **75** | 7.2% | **7.7%** |
+| 2. Slope to bottom | 182 | 152 | 243 | 82 | 6.6% | 7.4% |
+| 3. Days since peak | 170 | 161 | 201 | 108 | 6.8% | 6.4% |
+| 4. Half the cycle | **112** | 169 | 151 | 109 | 6.6% | 6.5% |
 
-r² runs from 0.84 to 0.98. A 50-day average is smooth, so a high r² is easy to get and doesn't mean the model can predict.
+### 5. Backtest it
 
-</details>
-
----
-
-## Does it predict the bottom?
-
-**No.** I predicted each bottom using only the bear markets that came before it, which leaves 9 predictions. My two patterns missed by 276 and 303 market days on average. Guessing the median of the earlier bear markets missed by 133.
-
-**Learning from more data didn't fix it.** I also trained the models on all 50 completed death crosses instead of the 12 bear markets. In the bear markets, the peak pattern's miss went from 170 to 161 market days, still worse than a median guess from the 12 (133), and the other models got worse. (These misses count a bottom predicted in the past as day 0.) In most other death crosses the lowest price comes within days, so they teach the models to expect a quick bottom.
-
-A poor guess of the day can still make a useful trade, so the next step tests what the predictions are worth in returns.
+I turned the predictions into a trading strategy, and tested it in two versions: learning from all 50 death crosses, and from only the 12 bear markets. I compared both with three simpler strategies: guessing the median, trading only at the crosses, and buy-and-hold.
 
 ---
 
-## Strategy and backtest
+## How the strategy works
 
-<img src="charts/backtest.png" alt="Value of $1 from 1947 to 2026 and the fall from the previous high. Buy-and-hold ends higher, at 8.0% a year against 6.8%, but its worst fall is 57% against 39% for the strategy" width="100%">
+At every death cross:
 
-**The rules:**
+1. **Sell** the index and hold cash.
+2. **Cycle through all four models.** Replay every slice that is already over, and have each model predict each bottom from the slices before it.
+3. **Score them.** Calculate each model's average miss so far, and pick the smallest.
+4. **Predict.** Refit that model to every slice so far, and predict the bottom of this one.
+5. **Buy back** on the predicted day, or at the golden cross if it comes first.
+6. **Learn.** Once the slice ends, add its real bottom to the data and score all four models again.
 
-1. Sell at a death cross and hold cash.
-2. Predict the bottom from the number of days since the price peaked, and buy back on that day.
-3. If the golden cross comes first, buy back then. If the predicted bottom is already past, don't sell.
+If a model stops working, the system stops using it.
+
+<img src="charts/model_scores.png" alt="The average miss of each model over time. The steepest fall is the lowest at every death cross" width="100%">
+
+So far it has picked the steepest fall at all 40 death crosses, so the other three were tested but never used. (The version that learns from only the 12 bear markets always picked half the cycle.) It also means that choosing this model didn't need hindsight.
+
+**An example, from December 21, 2007:** the steepest fall had the smallest miss so far (76 days, against 91, 113 and 111), and it predicted day 46. The strategy sold on December 24 and bought back on March 3, 2008. The real bottom was on day 303, so it bought far too early.
 
 **Keeping it fair:**
 
-- **Only the past.** The model is fitted again before every prediction, using only bear markets that had already ended. The backtest starts in July 1947, once there were three to learn from.
+- **Only the past.** The models are fitted and scored again before every prediction, using only slices that had ended.
 - **No look-ahead.** A signal uses prices up to that day's close, and the trade happens at the next day's close. Tests check that later prices never change an earlier decision.
-- **Every death cross.** The strategy acts on all 40 since 1947, because nobody can know on the day which will become bear markets.
+- **Every death cross.** The strategy trades all 40 since 1947, including the ones that reversed within days.
 - **Costs.** Every buy and sell costs 0.10% of the portfolio, which is my assumption.
 
-**What the checks show:**
+---
 
-- **The model rarely sets the day.** The golden cross came first 28 times, and 7 times the predicted bottom was already past. Of the 5 early buys, 3 beat waiting for the golden cross. The worst came in August 2001, when it paid 22% more than the price at the golden cross.
-- **Against chance.** From 1947, 39% of randomly timed versions matched the return, but only 1% matched the smaller drawdown.
+## Results
 
-**A strategy for each model.** I ran the same rules with all four models setting the day to buy back:
+<img src="charts/backtest.png" alt="Value of $1 from 1947 to 2026 and the fall from the previous high, for buy-and-hold at 8.0% a year, my strategy at 7.7%, the median guess at 7.4%, cross-only at 6.9% and the 12 bear market version at 6.6%" width="100%">
 
-| Buy back at | Annualized return, 1947 to 2026 | Maximum drawdown | Annualized return, 1988 to 2026, with dividends and interest |
-|---|---|---|---|
-| Steepest fall, from the slope | 7.5% | -56.8% | 11.2% |
-| Bottom, from the slope | 7.6% | -56.8% | 11.0% |
-| **Bottom, from the peak (the strategy)** | 6.8% | -39.5% | 9.6% |
-| Halfway through the length from the sine cycle | 6.6% | -52.6% | 8.7% |
+- **Learning from all 50 death crosses beat learning from the 12 bear markets,** by 1.1 points a year since 1947. The rest of this list is about that version.
+- **It beat trading only at the crosses,** by 0.8 points a year since 1947 and 0.4 since 1988. Buying back early beat waiting for the golden cross 24 times out of 34.
+- **It was about equal to the median guess.** It was 0.3 points ahead since 1947, and 0.1 behind since 1988.
+- **It didn't beat buy-and-hold.** It was 0.3 points behind since 1947, and 0.9 behind since 1988.
+- **It gave up protection.** It buys back early and is in the market 93% of the time, so its worst fall was 53%, against 34% for trading only at the crosses.
+- **It could be luck.** 25% of randomly timed versions matched its return since 1947, and 71% did since 1988.
+- **Perfect timing would be worth a lot.** Buying at every real bottom would have returned 13.6% a year, so better predictions would matter.
 
-The two slope models earned more only because they rarely sold. Prices are often rising for a few days at a death cross, so those models put the bottom in the past and stayed invested at 26 of the 40 crosses. That makes them close to buy-and-hold, with the same drawdown.
-
-The halfway idea assumes that bear markets are symmetric. They aren't: the median bottom came 75% of the way from the death cross to the golden cross.
-
-**What perfect timing would earn.** Selling at every death cross and buying back at the real bottom would have returned 13.6% a year from 1947, against 8.0% for buy-and-hold. This uses hindsight, so nobody could trade it. It shows that the idea is worth a lot if the predictions improve, and that mine are not accurate enough yet.
-
-**Prices or the 50-day average?** With the models measured on the 50-day average instead, the strategy returned 6.9% a year from 1947 and 9.4% from 1988, against 6.8% and 9.6% with prices. Switching to prices described the bottoms better but didn't change the trading result.
-
-The full tests are in the [notebook](bear_market_analysis.ipynb), and the code is in [`backtest.py`](backtest.py).
+The full study, with its checks, is in the [notebook](bear_market_analysis.ipynb).
 
 ## What I learned
 
-- **Fitting isn't predicting.** A curve drawn through a finished bear market already knows where the bottom is. An investor on the day of the death cross doesn't.
-- **Removing outliers can create a pattern.** The link between peak and bottom looked strong with 7 models (r = -0.91). With all 9 that have both points, it fell to -0.42, and with price curves it is -0.33.
-- **More flexible isn't better.** A normal quintic fits prices best, but on hidden stretches at either end it missed by 68.52 percentage points, against 18.94 for a cubic.
-- **More data isn't better if it's a different kind.** Adding 38 death crosses that weren't bear markets didn't help predict bear markets.
-- **Check patterns against chance.** Bear market lengths seemed to follow a 25-year cycle, but 12% to 26% of random orders fit just as well.
-- **Lower risk isn't higher return.** The strategy avoided much of the worst crashes, but it also missed recoveries, and it earned less than buy-and-hold.
-- **Compare with the simplest version.** Without the simple crossover as a benchmark, I wouldn't know that my bottom predictions added no return.
-- **Always have a baseline.** Without the simple guess to compare against, I wouldn't know the signal was weak.
+- **Compare with doing nothing.** Beating a simpler strategy looked like a success until I added buy-and-hold.
+- **Use the data an investor would have.** Learning from only the 12 bear markets ignored that nobody can identify them on the day. Using all 50 death crosses cut the average miss of every model.
+- **Choose models without hindsight.** Picking the winner after seeing all the results is a form of look-ahead, so the strategy has to choose as it goes.
+- **Fitting isn't predicting.** In Trial 1, the curves fitted closely and still couldn't predict the next bear market.
+- **Removing outliers can create a pattern.** In Trial 1, the link between peak and bottom looked strong (r = -0.91) after I removed two bear markets. With all 50 death crosses, r² is 0.02.
 
-## What I'd improve
+**Limitations.** 50 death crosses is a small sample. I also tried several versions of these models, and the more versions I try, the more likely it is that one looks good by luck. The backtest leaves out taxes.
 
-- **More data.** 12 bear markets is a small sample. Running the same rules on other countries' indexes would add more.
-- **Better inputs.** Use only what is known on the day, such as volatility, how far the index has already fallen, interest rates and credit spreads.
-- **A better question.** First predict if a death cross will become a bear market at all, which has 50 examples instead of 12. Then estimate the chance that the bottom comes within the next few months, instead of naming one day.
-- **Combine the models.** Machine learning could weight all of the features together instead of using one at a time. It would need far more than 12 bear markets to learn from.
-- **Simpler models.** Start with fewer parameters, and add more only if they help on data the model hasn't seen.
+---
+
+## Trial 1: the quintic models
+
+This project began as my own research report, *Can Functions Be Used to Model the 50-Day Simple Moving Average of the S&P 500 During Historical Bear Markets?* I did the data work in Excel, the regressions in Desmos and the calculus by hand. I fitted a fifth-degree polynomial to the 50-day average of each of the 12 bear markets, then used derivatives to find its peak, steepest fall and bottom.
+
+The ideas behind the four models came from those curves. I then dropped the quintics, because a curve can only be fitted once a bear market is over, and because the 50-day average reaches its bottom later than the price (25 market days later in 2007).
+
+<details>
+<summary>See Trial 1</summary>
+<br>
+
+<img src="docs/animations/fit.svg" alt="Curves fitted to the 2007 bear market: a straight line has an r squared of 0.81, a cubic 0.95 and a quintic 0.98" width="100%">
+
+<img src="docs/animations/derivatives.svg" alt="A tangent line slides along the 2007 fitted curve. It is flat at the peak, 86 market days before the death cross, steepest 238 days after it, and flat again at the bottom, 328 days after it" width="100%">
+
+<img src="charts/all_12_models.png" alt="Fitted curves for the 50-day average in all 12 bear markets, with r squared from 0.84 in 1946 to 0.98 in 1966, 1973 and 2007" width="100%">
+
+</details>
+
+The full version is in [`trial_1_quintic_models.ipynb`](trial_1_quintic_models.ipynb).
 
 ---
 
 ## Run it
 
-The full study is in [`bear_market_analysis.ipynb`](bear_market_analysis.ipynb), with its outputs saved, so you can read it on GitHub without running anything.
+| File | What it does |
+|---|---|
+| [`bear_market_analysis.ipynb`](bear_market_analysis.ipynb) | The full study, with its outputs saved |
+| [`models.py`](models.py) | Slices the prices, builds the dataset, and holds the four models and the system that picks between them |
+| [`backtest.py`](backtest.py) | Runs the strategy and measures it |
+| [`download_data.py`](download_data.py) | Downloads the prices |
+| [`trial_1_quintic_models.ipynb`](trial_1_quintic_models.ipynb) | My first attempt |
 
-To run it yourself (tested with Python 3.13):
+You can read the notebooks on GitHub without running anything. To run them yourself (tested with Python 3.13):
 
 ```
 pip install -r requirements.txt
@@ -183,23 +202,31 @@ python backtest.py
 jupyter notebook bear_market_analysis.ipynb
 ```
 
-`download_data.py` downloads the prices and rebuilds the data files, `backtest.py` prints the backtest results, and `pytest` runs the tests.
+`pytest` runs the tests.
 
 <details>
 <summary>Data sources</summary>
 <br>
 
-The closing prices for the 12 bear markets came from [Henry Han's S&P 500 dataset on Kaggle](https://www.kaggle.com/datasets/henryhan117/sp-500-historical-data) and [Nasdaq](https://www.nasdaq.com/market-activity/index/spx/historical), checked against [Yahoo Finance](https://finance.yahoo.com/quote/%5EGSPC/history/). The full price history, used to apply the four rules and run the backtest, came from Yahoo Finance, along with the S&P 500 total return index (from 1988) and the 13-week Treasury bill rate.
+The daily S&P 500 closing prices, the S&P 500 total return index (from 1988) and the 13-week Treasury bill rate came from [Yahoo Finance](https://finance.yahoo.com/quote/%5EGSPC/history/). For Trial 1, the prices of the 12 bear markets came from [Henry Han's S&P 500 dataset on Kaggle](https://www.kaggle.com/datasets/henryhan117/sp-500-historical-data) and [Nasdaq](https://www.nasdaq.com/market-activity/index/spx/historical), checked against Yahoo Finance.
 
-The data files are not in this repo. Kaggle lists its dataset under an [open database license](http://opendatacommons.org/licenses/dbcl/1.0/), but that file ends in November 2020. I found no license that lets me share the Nasdaq or Yahoo Finance prices.
-
-`download_data.py` stops at December 28, 2026, so that everyone gets the same results.
+The data files are not in this repo, because I found no license that lets me share the Nasdaq or Yahoo Finance prices. `download_data.py` stops at December 28, 2026, so that everyone gets the same results.
 
 </details>
 
-## Built with
+Built with Python, pandas, NumPy, Matplotlib and Jupyter.
 
-Python, pandas, NumPy, SciPy, Matplotlib and Jupyter. This project began as my own research report, *Can Functions Be Used to Model the 50-Day Simple Moving Average of the S&P 500 During Historical Bear Markets?* I did the data work in Excel, the regressions in Desmos and the calculus by hand. The idea behind it was to sell before a downturn and reinvest at the recovery. The Python version reproduces the 12 curves, refits them to closing prices, adds the tests on unseen data, and turns the idea into a strategy with a backtest.
+---
+
+## Next steps
+
+The system uses one model at a time, and each model uses one fact. The obvious next step is to **fuse all four into a single machine learning model**:
+
+1. **Use the four models as features,** and let the model learn how much weight to give each.
+2. **Add more features that are known on the day,** such as volatility, trading volume, interest rates, credit spreads, unemployment and how expensive the index is compared to its earnings.
+3. **Split the question in two.** First predict if the death cross will become a bear market, then predict the days until the bottom.
+4. **Get more data** from the indexes of other countries, because a model with many features could memorize 50 death crosses.
+5. **Test it the same way,** using only the past, against the median guess, trading only at the crosses, and buy-and-hold.
 
 This is a research project, not financial advice. Past results do not guarantee future ones.
 

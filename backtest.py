@@ -1,6 +1,7 @@
-"""Backtest the bottom-timing strategy against three benchmarks. Run with: python backtest.py
+"""Backtest a strategy that sells at a death cross and buys back at a predicted bottom. Run with: python backtest.py
 
-Rule: sell the S&P 500 at a death cross, then buy it back on the day the model predicts the bottom.
+Rule: sell the S&P 500 at a death cross, then buy it back on the predicted day of the bottom. The prediction comes
+from whichever of the four models has been the most accurate so far.
 If the golden cross comes first, buy back then. Otherwise hold the index.
 A signal uses closing prices up to that day. The trade happens one market day later, at the close.
 """
@@ -9,70 +10,42 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from download_data import MARKETS
+from models import MODELS, BestSoFar, cross_signal, find_slices, known_after, known_on_day, median_guess
 
 DATA = Path(__file__).resolve().parent / "data"
 YEAR = 252          # market days in a year, used to annualize volatility
 COST = 0.001        # 0.10% of the portfolio (an assumption), paid on every buy and every sell
 LAG = 1             # market days between seeing a signal and trading on it
-FIRST = 3           # bear markets to learn from before the first prediction
-BEAR_DAYS = {pd.Timestamp(cross) for cross, _, _ in MARKETS.values()}    # day 0 of each bear market
+FIRST = 10          # completed death crosses to learn from before the first prediction
 
 
-def cross_signal(close, fast=50, slow=200):
-    """1 to hold the index, 0 to hold cash, blank until the slow average exists."""
-    fast_sma, slow_sma = close.rolling(fast).mean(), close.rolling(slow).mean()
-    return (fast_sma > slow_sma).astype(float).where(slow_sma.notna())
-
-
-def predict_from_peak(past, now):
-    """The peak pattern: a straight line from the days since the price peaked to the days until its bottom."""
-    line = np.polyfit(past["days since peak"], past["bottom"], 1)
-    return np.polyval(line, now["days since peak"])
-
-
-def predict_median(past, now):
-    """Benchmark: guess the median of the earlier bear markets."""
-    return past["bottom"].median()
-
-
-def timed_signal(close, predict=predict_from_peak, bear_days=BEAR_DAYS, inputs=None, target=None):
+def timed_signal(close, predict, first=FIRST, learn_from=None):
     """Sell at each death cross and buy back at the predicted bottom, or at the golden cross if that comes first.
 
-    Returns the signal and one row per death cross. Each prediction learns only from bear markets that had already
-    ended. Until there are enough of them, the signal waits for the golden cross.
-    The moving averages only mark the crosses. `inputs` is the series that the peak and slope are measured on, and
-    `target` is the series whose lowest day is predicted. Both are the closing prices unless given.
+    Returns the signal and one row for each prediction. A prediction learns only from slices that had already ended.
+    Before the first one, the signal waits for the golden cross. `learn_from` can keep only some of the past slices.
     """
-    signal = cross_signal(close)
-    inputs, target = close if inputs is None else inputs, close if target is None else target
-    change = signal.dropna().diff()
-    death = [close.index.get_loc(day) for day in change.index[change == -1]]
-    golden = [close.index.get_loc(day) for day in change.index[change == 1]]
-    past, rows = pd.DataFrame(), {}
-    for day in death:
-        end = next((g for g in golden if g > day), len(close))
-        before = inputs.iloc[max(0, day - 250) : day]
-        now = {"year": close.index[day].year, "days after 1929": day - death[0],
-               "days since peak": day - close.index.get_loc(before.idxmax()),
-               "recent slope": (1 - inputs.iloc[day - 10] / inputs.iloc[day]) * 1000}
-        wait = np.nan
-        if len(past) >= FIRST:
+    signal, slices = cross_signal(close), find_slices(close)
+    past, rows = [], {}
+    for day, end in slices:
+        now = known_on_day(close, day, slices[0][0])
+        stop = len(close) if end is None else end
+        if len(past) >= first:
+            table = pd.DataFrame(past)
+            if learn_from is not None:
+                table = table[learn_from(table)]
             # A bottom predicted in the past means it is already over, so the strategy does not sell.
-            wait = max(0, round(predict(past, now)))
-            signal.iloc[min(day + wait, end) : end] = 1
-        rows[close.index[day]] = {"wait": wait, "days to golden cross": end - day}
-        if close.index[day] in bear_days and end < len(close):    # used only once this bear market is over
-            bottom = int(np.argmin(target.iloc[day : end + 1]))
-            past = pd.concat([past, pd.DataFrame([now | {"bottom": bottom, "length": end - day}])], ignore_index=True)
+            wait = max(0, round(predict(table, now)))
+            signal.iloc[min(day + wait, stop) : stop] = 1
+            rows[close.index[day]] = {"predicted bottom": wait, "golden cross": stop - day}
+        if end is not None:
+            past.append(now | known_after(close, day, end))
     return signal, pd.DataFrame(rows).T
 
 
-def first_prediction_day(close, bear_days=BEAR_DAYS):
-    """The golden cross that ends the third bear market. Before it, the model has too little to learn from."""
-    change = cross_signal(close).dropna().diff()
-    last = sorted(bear_days)[FIRST - 1]
-    return next(day for day in change.index[change == 1] if day > last)
+def first_trading_day(close, first=FIRST):
+    """The golden cross that ends the last slice used only for learning."""
+    return close.index[find_slices(close)[first - 1][1]]
 
 
 def run_strategy(close, signal, cash_return=None, cost=COST, lag=LAG):
@@ -142,10 +115,11 @@ def show(table):
 
 if __name__ == "__main__":
     closes, total_return, bills = load("closes"), load("total_return"), load("treasury_bill")
-    signals = {"Strategy (predicted bottom)": timed_signal(closes)[0],
-               "Simple crossover (golden cross)": cross_signal(closes),
-               "Median guess": timed_signal(closes, predict_median)[0]}
-    start = first_prediction_day(closes)
+    signals = {"Strategy, all 50 death crosses": timed_signal(closes, BestSoFar())[0],
+               "Strategy, 12 bear markets": timed_signal(closes, BestSoFar(learn=2), learn_from=lambda past: past["bear market"])[0]}
+    signals |= {name: timed_signal(closes, predict)[0] for name, predict in MODELS.items()}
+    signals |= {"Median guess": timed_signal(closes, median_guess)[0], "Cross-only": cross_signal(closes)}
+    start = first_trading_day(closes)
     print(f"Price index since {start:%B %Y}, no dividends, cash earns nothing")
     print(show(compare(closes[start:], signals)).to_string())
     print("\nDividends reinvested since 1988, cash earns the Treasury bill rate")
