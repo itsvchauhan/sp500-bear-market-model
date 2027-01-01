@@ -248,7 +248,7 @@ The system uses one model at a time, and each model uses one fact. The obvious n
 2. **Then predict the bottom** with a model made for bear markets. It would use my four models as features, and learn how much weight to give each.
 3. **Add more features that are known on the day,** such as volatility, trading volume, interest rates, credit spreads, unemployment and how expensive the index is compared to its earnings.
 4. **Get more data** from the indexes of other countries, because a model with many features could memorize 50 death crosses.
-5. **Move into bonds instead of cash** while the strategy is out of the market, since it finished so close to buy-and-hold. To tie since 1947, that money would need to earn 5.0% a year, before counting dividends. Since 1988 it already earned the Treasury bill rate, and that was not enough, because the strategy is out only 7% of the time. A fair test needs interest and dividends back to 1947. The Federal Reserve has [Treasury bill rates from 1934](https://fred.stlouisfed.org/series/TB3MS), and Robert Shiller's data has dividends and long-term rates from 1871.
+5. **Move into safe government bonds instead of cash** while the strategy is out of the market. It finished close to buy-and-hold, so the interest might help it catch up. I have not tested this, because I first need to find interest rates and dividends for every year since 1947.
 6. **Test it the same way,** using only the past, against the median guess, trading only at the crosses, and buy-and-hold.
 
 This is a research project, not financial advice. Past results do not guarantee future ones.
