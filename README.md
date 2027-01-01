@@ -2,11 +2,32 @@
   <img src="docs/animations/banner.svg" alt="The 50-day average of the S&P 500 in 12 bear markets from 1929 to 2022, each with its fitted curve" width="100%">
 </p>
 
-**A study of the shape of 12 S&P 500 bear markets, from 1929 to 2022.** I fitted a curve to the 50-day average of each one, used calculus to find its peak, steepest fall and bottom, then tested whether those patterns could work as a signal for when a bear market ends.
+**An end-to-end quant research project on 99 years of S&P 500 prices.** I used time-series analysis of the 50- and 200-day moving averages to model 12 historical bear markets and build a downturn signal. I then turned the signal into a rule-based trading strategy and backtested it against buy-and-hold, with a one-day signal lag to prevent look-ahead bias and a cost on every trade.
 
-The curves describe past bear markets well, but they don't predict new ones. I treat this as a learning project in quant research: turning an idea into a signal, testing it fairly and being honest about the result.
+## The pipeline
 
-**Jump to:** [How it works](#how-it-works) · [Does it work as a signal?](#does-it-work-as-a-signal) · [What I learned](#what-i-learned) · [What I'd improve](#what-id-improve) · [Run it](#run-it)
+**Time-series analysis → Bear market models → Predictive signal → Trading strategy → Backtest**
+
+| Step | What I did | Result |
+|---|---|---|
+| **1. Time-series analysis** | Computed 50- and 200-day moving averages over 24,865 market days and found every death cross | 50 completed death crosses, 12 of them bear markets |
+| **2. Model historical bear markets** | Fitted a quintic curve to each of the 12 and used calculus to find its peak, steepest fall and bottom | r² from 0.84 to 0.98 |
+| **3. Predictive signal** | Tested 4 ways to predict the bottom, each using only earlier bear markets | None was reliable, so the signal is the death cross itself |
+| **4. Rule-based trading strategy** | Sell after a death cross, buy back after a golden cross, trade one day later | 50 exits, in the market 68% of the time |
+| **5. Measure and backtest** | Compared CAGR, Sharpe ratio and maximum drawdown with buy-and-hold, after costs | Same return, higher Sharpe ratio, smaller drawdown |
+
+### Backtest results
+
+| | CAGR | Sharpe ratio | Maximum drawdown |
+|---|---|---|---|
+| **Strategy, 1928 to 2026** | 6.1% | **0.51** | **-51.6%** |
+| Buy-and-hold, 1928 to 2026 | 6.1% | 0.41 | -86.2% |
+| **Strategy, 1988 to 2026, with dividends and interest** | 10.0% | **0.56** | **-33.8%** |
+| Buy-and-hold, 1988 to 2026, with dividends and interest | **11.3%** | 0.52 | -55.3% |
+
+**The strategy reduced risk. It did not beat the market's return.** The first two rows use prices only, with cash earning nothing. Every trade costs 0.10%.
+
+**Jump to:** [How it works](#how-it-works) · [Does it predict the bottom?](#does-it-predict-the-bottom) · [Strategy and backtest](#strategy-and-backtest) · [What I learned](#what-i-learned) · [What I'd improve](#what-id-improve) · [Run it](#run-it)
 
 ---
 
@@ -48,11 +69,34 @@ r² runs from 0.84 to 0.98. That sounds strong, but a 50-day average is smooth, 
 
 ---
 
-## Does it work as a signal?
+## Does it predict the bottom?
 
 **No.** I predicted each bottom using only the bear markets that came before it, which leaves 9 predictions. My two patterns missed by 253 and 273 market days on average. Guessing the median of the earlier bear markets missed by 143.
 
-The full tests are in the [notebook](bear_market_analysis.ipynb).
+So the strategy does not rely on a predicted bottom. It uses the death cross and golden cross, which anyone can see on the day they happen.
+
+---
+
+## Strategy and backtest
+
+<img src="charts/backtest.png" alt="Value of $1 from 1928 to 2026 and the fall from the previous high. The strategy and buy-and-hold end at about the same value, but the worst fall is 52% for the strategy and 86% for buy-and-hold" width="100%">
+
+**The rules:** sell after a death cross and hold cash, then buy back after the next golden cross. The strategy acts on all 50 death crosses, because nobody can know on the day which 12 will become bear markets.
+
+**Keeping it fair:**
+
+- **No look-ahead.** A signal uses prices up to that day's close, and the trade happens at the next day's close. A test checks that changing future prices never changes a past position.
+- **Costs.** Every buy and sell costs 0.10% of the portfolio, which is my assumption.
+- **No tuning.** I used the standard 50- and 200-day averages and did not search for better ones.
+
+**What the checks show:**
+
+- **Where it gains and loses.** The index fell by 17.6% on average while the strategy was out during the 12 bear markets, and rose by 7.6% on average during the other 38 exits.
+- **The lower risk holds up. The return doesn't.** The drawdown was smaller than buy-and-hold with every cost, lag and pair of averages I tried. The return fell below buy-and-hold at a 0.25% cost or a two-day lag.
+- **Predicting the bottom didn't help.** Buying back on a predicted bottom never improved the Sharpe ratio or the drawdown.
+- **Against chance.** From 1928, 2% of randomly timed versions matched the Sharpe ratio. From 1988, 11% did, so the recent evidence is weaker.
+
+The full tests are in the [notebook](bear_market_analysis.ipynb), and the code is in [`backtest.py`](backtest.py).
 
 ## What I learned
 
@@ -60,6 +104,7 @@ The full tests are in the [notebook](bear_market_analysis.ipynb).
 - **Removing outliers can create a pattern.** The link between peak and bottom looked strong with 7 models (r = -0.91). With all 9 that have both points, it fell to -0.42.
 - **More flexible isn't better.** The quintic fits best, but on hidden stretches at either end it missed by 42.30 percentage points, against 12.22 for a cubic.
 - **Check patterns against chance.** Bear market lengths seemed to follow a 25-year cycle, but 12% to 26% of random orders fit just as well.
+- **Lower risk isn't higher return.** The strategy avoided the worst crashes, but it also missed recoveries, and it earned less than buy-and-hold once dividends were counted.
 - **Always have a baseline.** Without the simple guess to compare against, I wouldn't know the signal was weak.
 
 ## What I'd improve
@@ -73,58 +118,28 @@ The full tests are in the [notebook](bear_market_analysis.ipynb).
 
 ## Run it
 
-Everything is in [`bear_market_analysis.ipynb`](bear_market_analysis.ipynb), with its outputs saved, so you can read it on GitHub without running anything.
+The full study is in [`bear_market_analysis.ipynb`](bear_market_analysis.ipynb), with its outputs saved, so you can read it on GitHub without running anything.
 
-To run it yourself (tested with Python 3.12):
+To run it yourself (tested with Python 3.13):
 
 ```
 pip install -r requirements.txt
+python download_data.py
+python backtest.py
 jupyter notebook bear_market_analysis.ipynb
 ```
 
-`pytest` runs the tests. The notebook needs two data files, which you have to rebuild first.
+`download_data.py` downloads the prices and rebuilds the data files, `backtest.py` prints the backtest results, and `pytest` runs the tests.
 
 <details>
-<summary>Data sources and how to rebuild the files</summary>
+<summary>Data sources</summary>
 <br>
 
-The closing prices for the 12 bear markets came from [Henry Han's S&P 500 dataset on Kaggle](https://www.kaggle.com/datasets/henryhan117/sp-500-historical-data) and [Nasdaq](https://www.nasdaq.com/market-activity/index/spx/historical), checked against [Yahoo Finance](https://finance.yahoo.com/quote/%5EGSPC/history/). The full price history, used to apply the four rules, came from Yahoo Finance.
+The closing prices for the 12 bear markets came from [Henry Han's S&P 500 dataset on Kaggle](https://www.kaggle.com/datasets/henryhan117/sp-500-historical-data) and [Nasdaq](https://www.nasdaq.com/market-activity/index/spx/historical), checked against [Yahoo Finance](https://finance.yahoo.com/quote/%5EGSPC/history/). The full price history, used to apply the four rules and run the backtest, came from Yahoo Finance, along with the S&P 500 total return index (from 1988) and the 13-week Treasury bill rate.
 
 The data files are not in this repo. Kaggle lists its dataset under an [open database license](http://opendatacommons.org/licenses/dbcl/1.0/), but that file ends in November 2020. I found no license that lets me share the Nasdaq or Yahoo Finance prices.
 
-To rebuild them, save the daily S&P 500 closing prices from December 30, 1927 onward as `data/closes.csv`, with the columns `date` and `close`. Then run this from the main folder to make the second file:
-
-```python
-import pandas as pd
-
-markets = {  # first day after the death cross, first row, last row (in market days)
-    1929: ("1929-11-22", -88, 707),
-    1937: ("1937-05-21", -73, 297),
-    1946: ("1946-08-28", -134, 284),
-    1962: ("1962-05-07", -175, 166),
-    1966: ("1966-04-28", -113, 194),
-    1969: ("1969-06-23", -181, 338),
-    1973: ("1973-04-18", -141, 475),
-    1981: ("1981-07-02", -140, 313),
-    1987: ("1987-11-05", -147, 162),
-    2000: ("2000-10-30", -58, 634),
-    2007: ("2007-12-21", -157, 378),
-    2022: ("2022-03-14", -88, 224),
-}
-p = pd.read_csv("data/closes.csv", parse_dates=["date"]).sort_values("date", ignore_index=True)
-p["sma50"] = p.close.rolling(50).mean()
-p["sma200"] = p.close.rolling(200).mean()
-
-parts = []
-for year, (cross, first, last) in markets.items():
-    day0 = p.index[p.date == cross][0]
-    g = p.loc[day0 + first : day0 + last].copy()
-    g.insert(0, "bear_market", year)
-    g["market_days_since_death_cross"] = range(first, last + 1)
-    g["sma50_return_pct"] = (g.sma50 / p.sma50[day0] - 1) * 100
-    parts.append(g)
-pd.concat(parts).to_csv("data/bear_market_data.csv", index=False)
-```
+`download_data.py` stops at December 28, 2026, so that everyone gets the same results.
 
 </details>
 
@@ -132,6 +147,6 @@ pd.concat(parts).to_csv("data/bear_market_data.csv", index=False)
 
 Python, pandas, NumPy, Matplotlib and Jupyter. First done in Excel and Desmos for a math report, then rebuilt in Python to check it.
 
-This is not a prediction tool or a trading strategy.
+This is a research project, not financial advice. Past results do not guarantee future ones.
 
 Vansh Chauhan

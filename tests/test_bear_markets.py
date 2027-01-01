@@ -1,6 +1,7 @@
-"""Small tests for the functions defined in the notebook. Run with: pytest"""
+"""Small tests for the notebook's functions and the backtest. Run with: pytest"""
 import ast
 import json
+import sys
 from pathlib import Path
 
 import numpy as np
@@ -8,6 +9,8 @@ import pandas as pd
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+import backtest as bt  # noqa: E402
 
 
 def notebook_functions():
@@ -100,6 +103,61 @@ def test_best_sine_finds_a_real_wave():
     r2, period = nb["best_sine"](t, wave, np.arange(20, 101))
     assert r2[0] == pytest.approx(1)
     assert period[0] == 40
+
+
+def prices(values):
+    return pd.Series(np.asarray(values, float), index=pd.date_range("2020-01-01", periods=len(values), freq="B"))
+
+
+def test_trade_happens_one_day_after_the_signal():
+    # The signal turns to cash on day 2, the trade is at day 3's close, so day 4 is the first day out.
+    close = prices([100, 110, 121, 133.1, 66.55, 66.55])
+    signal = pd.Series([1, 1, 0, 0, 0, 0], index=close.index, dtype=float)
+    result = bt.run_strategy(close, signal, cost=0)
+    assert list(result.position) == [1, 1, 0, 0]
+    assert np.allclose(result.strategy, [0.1, 0.1, 0, 0])
+
+
+def test_future_prices_never_change_past_positions():
+    rng = np.random.default_rng(0)
+    close = prices(100 * np.cumprod(1 + rng.normal(0, 0.01, 600)))
+    changed = close.copy()
+    changed.iloc[400:] *= 3
+    before, after = (bt.run_strategy(c, bt.cross_signal(c)).position for c in (close, changed))
+    # A price on day 400 can first affect the position that earns day 402's return.
+    assert before[: close.index[401]].equals(after[: close.index[401]])
+    assert not before.equals(after)
+
+
+def test_every_trade_pays_the_cost():
+    close = prices([100] * 6)
+    signal = pd.Series([1, 1, 0, 1, 1, 1], index=close.index, dtype=float)
+    result = bt.run_strategy(close, signal, cost=0.01, lag=0)
+    assert list(result.traded) == [1, 0, 1, 1, 0]
+    assert (1 + result.strategy).prod() == pytest.approx(0.99**3)
+    assert (1 + result["buy and hold"]).prod() == pytest.approx(0.99)
+
+
+def test_always_holding_is_buy_and_hold():
+    close = prices([100, 120, 90, 130, 125])
+    result = bt.run_strategy(close, pd.Series(1.0, index=close.index))
+    assert np.allclose(result.strategy, result["buy and hold"])
+
+
+def test_cash_is_earned_only_while_out():
+    close = prices([100] * 5)
+    signal = pd.Series([1, 0, 0, 0, 0], index=close.index, dtype=float)
+    result = bt.run_strategy(close, signal, cash_return=pd.Series(0.01, index=close.index), cost=0)
+    assert np.allclose(result.strategy, [0, 0.01, 0.01])
+
+
+def test_performance_measures():
+    days = pd.to_datetime(["2020-01-01", "2021-01-01", "2022-01-01"])
+    returns = pd.Series([0.0, 0.5, -0.5], index=days)
+    result = bt.performance(returns, pd.Series(0.0, index=days))
+    assert result["max drawdown"] == pytest.approx(-0.5)
+    assert result["CAGR"] == pytest.approx(0.75**0.5 - 1, abs=1e-3)
+    assert bt.drawdown(pd.Series([-0.2, 0.1])).min() == pytest.approx(-0.2)
 
 
 @pytest.mark.skipif(not (ROOT / "data/bear_market_data.csv").exists(), reason="data file not in the repo")
