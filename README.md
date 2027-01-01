@@ -139,6 +139,8 @@ So far it has picked the steepest fall at all 40 death crosses, so the other thr
 
 <img src="charts/backtest.png" alt="Value of $1 from 1947 to 2026, for buy-and-hold at 8.0% a year, my strategy at 7.7%, the median guess at 7.4%, cross-only at 6.9% and the 12 bear market version at 6.6%" width="100%">
 
+The flat parts of a line are the times that the strategy was out of the market. They are easy to see for the cross-only strategy, which stayed out for up to 634 market days. My strategy also sold 40 times, but it was out for a median of only 28 market days, so its flat parts are hard to see on a chart of 79 years.
+
 - **Learning from all 50 death crosses beat learning from the 12 bear markets,** by 1.1 points a year since 1947. The rest of this list is about that version.
 - **It beat trading only at the crosses,** by 0.8 points a year since 1947 and 0.4 since 1988. Buying back early beat waiting for the golden cross 24 times out of 34.
 - **It was about equal to the median guess.** It was 0.3 points ahead since 1947, and 0.1 behind since 1988.
@@ -246,7 +248,8 @@ The system uses one model at a time, and each model uses one fact. The obvious n
 2. **Then predict the bottom** with a model made for bear markets. It would use my four models as features, and learn how much weight to give each.
 3. **Add more features that are known on the day,** such as volatility, trading volume, interest rates, credit spreads, unemployment and how expensive the index is compared to its earnings.
 4. **Get more data** from the indexes of other countries, because a model with many features could memorize 50 death crosses.
-5. **Test it the same way,** using only the past, against the median guess, trading only at the crosses, and buy-and-hold.
+5. **Move into bonds instead of cash** while the strategy is out of the market, since it finished so close to buy-and-hold. To tie since 1947, that money would need to earn 5.0% a year, before counting dividends. Since 1988 it already earned the Treasury bill rate, and that was not enough, because the strategy is out only 7% of the time. A fair test needs interest and dividends back to 1947. The Federal Reserve has [Treasury bill rates from 1934](https://fred.stlouisfed.org/series/TB3MS), and Robert Shiller's data has dividends and long-term rates from 1871.
+6. **Test it the same way,** using only the past, against the median guess, trading only at the crosses, and buy-and-hold.
 
 This is a research project, not financial advice. Past results do not guarantee future ones.
 
