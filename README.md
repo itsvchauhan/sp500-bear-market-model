@@ -14,18 +14,18 @@
 | **2. Model historical bear markets** | Fitted a quintic curve to each of the 12 and used calculus to find its peak, steepest fall and bottom | r² from 0.84 to 0.98 |
 | **3. Predictive signal** | Built 4 predictive models of the inflection, bottom and length of a bear market, then tested them | Up to r = -0.91 on the data they were fitted to, but none held up in testing, so the signal is the death cross itself |
 | **4. Rule-based trading strategy** | Sell after a death cross, buy back after a golden cross, trade one day later | 50 exits, in the market 68% of the time |
-| **5. Measure and backtest** | Compared CAGR, Sharpe ratio and maximum drawdown with buy-and-hold, after costs | Same return, higher Sharpe ratio, smaller drawdown |
+| **5. Measure and backtest** | Compared annualized return and maximum drawdown with buy-and-hold, after costs | Same 6.1% annualized return while invested 68% of the time, with a smaller drawdown |
 
 ### Backtest results
 
-| | CAGR | Sharpe ratio | Maximum drawdown |
+| | Annualized return | Time invested | Maximum drawdown |
 |---|---|---|---|
-| **Strategy, 1928 to 2026** | 6.1% | **0.51** | **-51.6%** |
-| Buy-and-hold, 1928 to 2026 | 6.1% | 0.41 | -86.2% |
-| **Strategy, 1988 to 2026, with dividends and interest** | 10.0% | **0.56** | **-33.8%** |
-| Buy-and-hold, 1988 to 2026, with dividends and interest | **11.3%** | 0.52 | -55.3% |
+| **Strategy, 1928 to 2026** | 6.1% | 68% | **-51.6%** |
+| Buy-and-hold, 1928 to 2026 | 6.1% | 100% | -86.2% |
+| **Strategy, 1988 to 2026, with dividends and interest** | 10.0% | 76% | **-33.8%** |
+| Buy-and-hold, 1988 to 2026, with dividends and interest | **11.3%** | 100% | -55.3% |
 
-**The strategy reduced risk. It did not beat the market's return.** The first two rows use prices only, with cash earning nothing. Every trade costs 0.10%.
+**The strategy reduced risk. It did not beat the market's return.** The first two rows use prices only, with cash earning nothing. Every trade costs 0.10%. Annualized return (also called CAGR) is the steady yearly growth rate that gives the same final value. The [notebook](bear_market_analysis.ipynb) also reports volatility and Sharpe ratio.
 
 **Jump to:** [How it works](#how-it-works) · [Does it predict the bottom?](#does-it-predict-the-bottom) · [Strategy and backtest](#strategy-and-backtest) · [What I learned](#what-i-learned) · [What I'd improve](#what-id-improve) · [Run it](#run-it)
 
@@ -107,7 +107,7 @@ So the strategy does not rely on a predicted bottom. It uses the death cross and
 - **Where it gains and loses.** The index fell by 17.6% on average while the strategy was out during the 12 bear markets, and rose by 7.6% on average during the other 38 exits.
 - **The lower risk holds up. The return doesn't.** The drawdown was smaller than buy-and-hold with every cost, lag and pair of averages I tried. The return fell below buy-and-hold at a 0.25% cost or a two-day lag.
 - **Predicting the bottom didn't help.** Buying back on a predicted bottom never improved the Sharpe ratio or the drawdown.
-- **Against chance.** From 1928, 2% of randomly timed versions matched the Sharpe ratio. From 1988, 11% did, so the recent evidence is weaker.
+- **Against chance.** From 1928, 3% of randomly timed versions matched the strategy's return. From 1988, 23% did, so the recent evidence is weaker.
 
 The full tests are in the [notebook](bear_market_analysis.ipynb), and the code is in [`backtest.py`](backtest.py).
 
