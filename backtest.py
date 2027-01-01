@@ -77,13 +77,17 @@ def drawdown(returns):
 
 
 def performance(returns, cash):
-    """Annualized return (CAGR), volatility, Sharpe ratio (on the return above cash) and maximum drawdown of daily returns."""
+    """Annualized return (CAGR), volatility, Sharpe ratio (on the return above cash), and maximum and average drawdown.
+
+    The average drawdown counts every day, and a day at a new high counts as 0.
+    """
     years = (returns.index[-1] - returns.index[0]).days / 365.25
     extra = returns - cash
     return {"annualized return": (1 + returns).prod() ** (1 / years) - 1,
             "volatility": returns.std() * np.sqrt(YEAR),
             "Sharpe": extra.mean() / extra.std() * np.sqrt(YEAR),
-            "max drawdown": drawdown(returns).min()}
+            "max drawdown": drawdown(returns).min(),
+            "average drawdown": drawdown(returns).mean()}
 
 
 def compare(close, signals, cash_return=None, **settings):
@@ -109,6 +113,7 @@ def daily_cash_return(treasury_bill, days):
 def show(table):
     """Format a results table for reading."""
     styles = {"annualized return": "{:.1%}", "volatility": "{:.1%}", "Sharpe": "{:.2f}", "max drawdown": "{:.1%}",
+              "average drawdown": "{:.1%}",
               "time in market": "{:.0%}", "trades": "{:.0f}"}
     return pd.DataFrame({c: table[c].map(styles[c].format) for c in table.columns})
 

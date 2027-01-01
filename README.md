@@ -6,15 +6,15 @@
 
 **The answer: my strategy beat the simpler ways of timing the market, but not buy-and-hold.**
 
-| | Annualized return, 1947 to 2026 | Maximum drawdown | Annualized return, 1988 to 2026, with dividends and interest | Maximum drawdown |
-|---|---|---|---|---|
-| **My strategy, learning from all 50 death crosses** | **7.7%** | -53.0% | **10.4%** | -51.5% |
-| My strategy, learning from only the 12 bear markets | 6.6% | -52.6% | 8.7% | -51.5% |
-| Median guess: always guess the median bottom | 7.4% | -52.6% | 10.5% | -51.5% |
-| Cross-only: trade only at the crosses | 6.9% | -33.9% | 10.0% | -33.8% |
-| Buy-and-hold | 8.0% | -56.8% | 11.3% | -55.3% |
+| | Annualized return, 1947 to 2026 | After inflation | Worst fall | Average fall | Annualized return, 1988 to 2026, with dividends and interest |
+|---|---|---|---|---|---|
+| **My strategy, learning from all 50 death crosses** | **7.7%** | 4.1% | 53.0% | 8.6% | **10.4%** |
+| My strategy, learning from only the 12 bear markets | 6.6% | 3.0% | 52.6% | 8.0% | 8.7% |
+| Median guess: always guess the median bottom | 7.4% | 3.8% | 52.6% | 8.3% | 10.5% |
+| Cross-only: trade only at the crosses | 6.9% | 3.3% | 33.9% | 6.4% | 10.0% |
+| Buy-and-hold | 8.0% | 4.4% | 56.8% | 9.4% | 11.3% |
 
-The first two columns use prices only, with cash earning nothing. Annualized return is the steady yearly growth rate that gives the same final value.
+The first four columns use prices only, with cash earning nothing. The average fall is how far the portfolio was below its previous high on an average day. Annualized return is the steady yearly growth rate that gives the same final value.
 
 **Jump to:** [The research process](#the-research-process) · [How the strategy works](#how-the-strategy-works) · [Results](#results) · [What I learned](#what-i-learned) · [Trial 1](#trial-1-the-quintic-models) · [Run it](#run-it) · [Next steps](#next-steps)
 
@@ -145,6 +145,7 @@ So far it has picked the steepest fall at all 40 death crosses, so the other thr
 - **It didn't beat buy-and-hold.** It was 0.3 points behind since 1947, and 0.9 behind since 1988.
 - **It gave up protection.** It buys back early and is in the market 93% of the time, so its worst fall was 53%, against 34% for trading only at the crosses.
 - **It could be luck.** 25% of randomly timed versions matched its return since 1947, and 71% did since 1988.
+- **The lower risk was about a fair trade.** Since 1947, it earned 0.89 points of return for each point of average fall, against 0.86 for buy-and-hold. Since 1988, buy-and-hold was slightly ahead. The cross-only strategy had the best trade in both periods, with 1.06 since 1947.
 - **Perfect timing would be worth a lot.** Buying at every real bottom would have returned 13.6% a year, so better predictions would matter.
 
 ### What if you could spot a bear market?
@@ -226,6 +227,8 @@ jupyter notebook bear_market_analysis.ipynb
 <br>
 
 The daily S&P 500 closing prices, the S&P 500 total return index (from 1988) and the 13-week Treasury bill rate came from [Yahoo Finance](https://finance.yahoo.com/quote/%5EGSPC/history/). For Trial 1, the prices of the 12 bear markets came from [Henry Han's S&P 500 dataset on Kaggle](https://www.kaggle.com/datasets/henryhan117/sp-500-historical-data) and [Nasdaq](https://www.nasdaq.com/market-activity/index/spx/historical), checked against Yahoo Finance.
+
+These are index levels, so stock splits inside the index are already accounted for, and there is no split adjustment to make. Inflation comes from the [Consumer Price Index](https://www.bls.gov/cpi/) of the Bureau of Labor Statistics: 3.5% a year from July 1947 to November 2026.
 
 The data files are not in this repo, because I found no license that lets me share the Nasdaq or Yahoo Finance prices. `download_data.py` stops at December 28, 2026, so that everyone gets the same results.
 

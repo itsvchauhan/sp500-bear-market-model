@@ -157,6 +157,7 @@ def test_performance_measures():
     returns = pd.Series([0.0, 0.5, -0.5], index=days)
     result = bt.performance(returns, pd.Series(0.0, index=days))
     assert result["max drawdown"] == pytest.approx(-0.5)
+    assert result["average drawdown"] == pytest.approx(-0.5 / 3)
     assert result["annualized return"] == pytest.approx(0.75**0.5 - 1, abs=1e-3)
     assert bt.drawdown(pd.Series([-0.2, 0.1])).min() == pytest.approx(-0.2)
 
