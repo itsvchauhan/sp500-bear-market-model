@@ -11,7 +11,7 @@
 | Step | What I did | Result |
 |---|---|---|
 | **1. Time-series analysis** | Computed 50- and 200-day moving averages over 24,865 market days and found every death cross | 50 completed death crosses, 12 of them bear markets |
-| **2. Model historical bear markets** | Fitted a quintic curve to the closing prices of each one, with the second derivative constrained to give one hill and then one valley | Median r² of 0.86. The curves bottom 35 market days from the real low on average |
+| **2. Model historical bear markets** | Fitted a quintic curve to the closing prices of each one, with the second derivative constrained to give one hill and then one valley | Median r² of 0.85. The curves bottom 35 market days from the real low on average |
 | **3. Predictive signal** | Built 4 predictive models: 2 for the bottom, 1 for the steepest fall and 1 for the length of a bear market | None beat a simple guess on unseen bear markets. The one based on the peak times the strategy |
 | **4. Rule-based trading strategy** | Sell at a death cross, buy back at the predicted bottom, or at the golden cross if it comes first | 40 death crosses traded since 1947, each predicted only from earlier bear markets |
 | **5. Measure and backtest** | Compared annualized return and maximum drawdown with a simple crossover, a median guess and buy-and-hold, after costs | 6.8% a year with a 39% maximum drawdown, against 8.0% and 57% for buy-and-hold |
@@ -71,7 +71,7 @@ Prices are noisier, and a normal quintic can bend to follow the noise. So I requ
 
 <img src="charts/price_models.png" alt="Fitted curves for closing prices in all 12 bear markets, with r squared from 0.37 in 1987 to 0.95 in 1973" width="100%">
 
-The fit is looser, with a median r² of 0.86 against 0.96 for the 50-day average. But the price curves bottom 35 market days from the real low on average, against 51. The 1987 crash took only a few days, so no smooth curve follows it well.
+The fit is looser, with a median r² of 0.85 against 0.96 for the 50-day average. But the price curves bottom 35 market days from the real low on average, against 51. The 1987 crash took only a few days, so no smooth curve follows it well.
 
 ### 5. Build predictive models
 
