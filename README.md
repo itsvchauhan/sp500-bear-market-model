@@ -116,6 +116,10 @@ At every death cross:
 3. **Score them.** Calculate each model's average miss so far, and pick the smallest.
 4. **Predict.** Refit that model to every slice so far, and predict the bottom of this one.
 5. **Buy back** on the predicted day, or at the golden cross if it comes first.
+
+**How it learns without look-ahead.** The first 10 death crosses, from 1929 to 1946, are only used to learn from, with no predictions and no trades. The first prediction, in January 1948, learns from those 10. Each time a slice ends, it is added to the data and every model is fitted again, so the last prediction, in April 2025, learns from 49. This is called walk-forward testing with an expanding window.
+
+This is a long-term, passive strategy that trades about once a year. It is not made for short-term trading, where a single bear market can wipe out most of an investment.
 6. **Learn.** Once the slice ends, add its real bottom to the data and score all four models again.
 
 If a model stops working, the system stops using it.
