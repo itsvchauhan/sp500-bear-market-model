@@ -12,7 +12,7 @@
 |---|---|---|
 | **1. Time-series analysis** | Computed 50- and 200-day moving averages over 24,865 market days and found every death cross | 50 completed death crosses, 12 of them bear markets |
 | **2. Model historical bear markets** | Fitted a quintic curve to each of the 12 and used calculus to find its peak, steepest fall and bottom | r² from 0.84 to 0.98 |
-| **3. Predictive signal** | Tested 4 ways to predict the bottom, each using only earlier bear markets | None was reliable, so the signal is the death cross itself |
+| **3. Predictive signal** | Built 4 predictive models of the inflection, bottom and length of a bear market, then tested them | Up to r = -0.91 on the data they were fitted to, but none held up in testing, so the signal is the death cross itself |
 | **4. Rule-based trading strategy** | Sell after a death cross, buy back after a golden cross, trade one day later | 50 exits, in the market 68% of the time |
 | **5. Measure and backtest** | Compared CAGR, Sharpe ratio and maximum drawdown with buy-and-hold, after costs | Same return, higher Sharpe ratio, smaller drawdown |
 
@@ -60,6 +60,19 @@ The 50-day average becomes a percent return since the death cross, so a crash in
 <img src="docs/animations/derivatives.svg" alt="A tangent line slides along the 2007 fitted curve. It is flat at the peak, 86 market days before the death cross, steepest 238 days after it, and flat again at the bottom, 328 days after it" width="100%">
 
 The first derivative finds the peak and the bottom, and the second finds where the fall is steepest. For 2007, the curve bottoms on day 328. The real 50-day average bottomed on day 326.
+
+**Linking the curve to real events.** The steepest fall is where losses stop speeding up, which I read as a shift in investor sentiment. For 2007 it lands on December 2, 2008. Allowing for the 25-day delay of the 50-day average gives October 27, a few weeks after the $700 billion bailout (TARP) was signed. The timing fits, but it doesn't prove a cause.
+
+### 4. Build predictive models
+
+On the day of a death cross, an investor already knows how steeply the 50-day average is falling and how long ago it peaked. I used the 12 curves to build four models from facts like these:
+
+| Model | Predicts | Fit on the models I kept | Test |
+|---|---|---|---|
+| Rational, from the slope at the death cross | Days to the steepest fall | r² = 0.62 (9 of 12) | Below zero with all 12 |
+| Rational, from the slope at the death cross | Days to the bottom | r² = 0.65 (8 of 12) | Missed by 253 days |
+| Linear, from the days since the peak | Days to the bottom | r = -0.91 (7 of 12) | Missed by 273 days |
+| Sine wave, from the date | Length of the bear market | r² = 0.62 (all 12) | No better than chance |
 
 ### All 12 models
 
@@ -145,7 +158,7 @@ The data files are not in this repo. Kaggle lists its dataset under an [open dat
 
 ## Built with
 
-Python, pandas, NumPy, Matplotlib and Jupyter. First done in Excel and Desmos for a math report, then rebuilt in Python to check it.
+Python, pandas, NumPy, Matplotlib and Jupyter. This project began as my own research report, *Can Functions Be Used to Model the 50-Day Simple Moving Average of the S&P 500 During Historical Bear Markets?* I did the data work in Excel, the regressions in Desmos and the calculus by hand. The idea behind it was to sell before a downturn and reinvest at the recovery. The Python version reproduces the 12 curves, adds the tests on unseen data, and turns the idea into a strategy with a backtest.
 
 This is a research project, not financial advice. Past results do not guarantee future ones.
 
