@@ -148,6 +148,7 @@ The flat parts of a line are the times that the strategy was out of the market. 
 - **Trading only at the crosses works better in large falls.** It bought back at a lower price in 7 of the 9 bear markets, while my strategy did in 22 of the 31 regular ones. So one strategy does not fit every death cross.
 - **It was about equal to the median guess.** It was 0.3 points ahead since 1947, and 0.1 behind since 1988.
 - **It didn't beat buy-and-hold.** It was 0.3 points behind since 1947, and 0.9 behind since 1988.
+- **The lead flipped many times.** My strategy beat buy-and-hold in 16 years, lost in 25 and matched it in 39. I believe that switching to the best strategy for each type of market could fix this, but that still has to be tested without hindsight.
 - **It gave up protection.** It buys back early and is in the market 93% of the time, so its worst fall was 53%, against 34% for trading only at the crosses.
 - **It could be luck.** 25% of randomly timed versions matched its return since 1947, and 71% did since 1988.
 - **The lower risk was about a fair trade.** Since 1947, it earned 0.89 points of return for each point of average fall, against 0.86 for buy-and-hold. Since 1988, buy-and-hold was slightly ahead. The cross-only strategy had the best trade in both periods, with 1.06 since 1947.
