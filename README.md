@@ -143,12 +143,17 @@ The flat parts of a line are the times that the strategy was out of the market. 
 
 - **Learning from all 50 death crosses beat learning from the 12 bear markets,** by 1.1 points a year since 1947. The rest of this list is about that version.
 - **It beat trading only at the crosses,** by 0.8 points a year since 1947 and 0.4 since 1988. Buying back early beat waiting for the golden cross 24 times out of 34.
+- **Sometimes the death cross comes too late.** The lowest price came within 10 market days of 19 of the 50 death crosses. At a regular death cross, a median of 73% of the fall was already over.
+- **Many death crosses are false alarms.** 38 of the 50 did not become bear markets, and after 20 of them the index fell less than 5%.
+- **Trading only at the crosses works better in large falls.** It bought back at a lower price in 7 of the 9 bear markets, while my strategy did in 22 of the 31 regular ones. So one strategy does not fit every death cross.
 - **It was about equal to the median guess.** It was 0.3 points ahead since 1947, and 0.1 behind since 1988.
 - **It didn't beat buy-and-hold.** It was 0.3 points behind since 1947, and 0.9 behind since 1988.
 - **It gave up protection.** It buys back early and is in the market 93% of the time, so its worst fall was 53%, against 34% for trading only at the crosses.
 - **It could be luck.** 25% of randomly timed versions matched its return since 1947, and 71% did since 1988.
 - **The lower risk was about a fair trade.** Since 1947, it earned 0.89 points of return for each point of average fall, against 0.86 for buy-and-hold. Since 1988, buy-and-hold was slightly ahead. The cross-only strategy had the best trade in both periods, with 1.06 since 1947.
 - **Perfect timing would be worth a lot.** Buying at every real bottom would have returned 13.6% a year, so better predictions would matter.
+
+<img src="charts/timing.png" alt="Value of $1 from 2006 to 2012 in three strategies, against the S&P 500. Only the strategy that waits for the golden cross avoids most of the 2008 crash" width="100%">
 
 ### What if you could spot a bear market?
 
@@ -162,6 +167,8 @@ The 12 bear markets strangely show a stronger fit than all 50 death crosses. So 
 | Median guess, from only the 12 bear markets | 6.7% | 9.7% |
 | Cross-only | 6.9% | 10.0% |
 | Buy-and-hold | 8.0% | 8.0% |
+
+Switching would also work. Trading only at the crosses in bear markets, and using my strategy at the other death crosses, would return 8.8% with a worst fall of 34%.
 
 **The 12 bear market version would beat buy-and-hold.** So if I can develop a way to tell a regular death cross from an impending bear market, that model could do well.
 
@@ -247,9 +254,11 @@ The system uses one model at a time, and each model uses one fact. The obvious n
 1. **Predict if a death cross will become a bear market,** and only sell when it is likely. The test above shows that this is worth the most.
 2. **Then predict the bottom** with a model made for bear markets. It would use my four models as features, and learn how much weight to give each.
 3. **Add more features that are known on the day,** such as volatility, trading volume, interest rates, credit spreads, unemployment and how expensive the index is compared to its earnings.
-4. **Get more data** from the indexes of other countries, because a model with many features could memorize 50 death crosses.
-5. **Move into safe government bonds instead of cash** while the strategy is out of the market. It finished close to buy-and-hold, so the interest might help it catch up. I have not tested this, because I first need to find interest rates and dividends for every year since 1947.
-6. **Test it the same way,** using only the past, against the median guess, trading only at the crosses, and buy-and-hold.
+4. **Use market sentiment and news, and not only prices,** to filter out false alarms, and to work out what kind of fall it is and how long it will last.
+5. **Switch between strategies.** Wait for the golden cross if the model expects a long fall. If it expects a short one, use my strategy or do not sell.
+6. **Get more data** from the indexes of other countries, because a model with many features could memorize 50 death crosses.
+7. **Move into safe government bonds instead of cash** while the strategy is out of the market. It finished close to buy-and-hold, so the interest might help it catch up. I have not tested this, because I first need to find interest rates and dividends for every year since 1947.
+8. **Test it the same way,** using only the past, against the median guess, trading only at the crosses, and buy-and-hold.
 
 This is a research project, not financial advice. Past results do not guarantee future ones.
 
