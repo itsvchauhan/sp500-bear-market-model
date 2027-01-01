@@ -79,7 +79,7 @@ Each model uses one fact to predict the day of the bottom:
 
 None of them fits closely, with r² between -0.05 and 0.06. One fact explains very little about when the bottom comes.
 
-**The same models on only the 12 bear markets.** This was my original sample. The sine wave looks much better here, with r² of 0.62 against 0.06. But 12 points are easy to fit: in Trial 1, 12% to 26% of randomly shuffled orders fit a sine wave just as well.
+**The same models on only the 12 bear markets.** This was my original sample. The sine wave looks much better here, with r² of 0.62 against 0.06. But 12 points are easy to fit, since the curve has four numbers to adjust.
 
 <img src="charts/four_models_12_bear_markets.png" alt="The four models fitted to only the 12 bear markets. The sine wave has an r squared of 0.62, and the others are close to 0 or below" width="100%">
 
@@ -160,7 +160,6 @@ The flat parts of a line are the times that the strategy was out of the market. 
 - **It didn't beat buy-and-hold.** It was 0.3 points behind since 1947, and 0.9 behind since 1988.
 - **The lead flipped many times.** My strategy beat buy-and-hold in 16 years, lost in 25 and matched it in 39. I believe that switching to the best strategy for each type of market could fix this, but that still has to be tested without hindsight.
 - **It gave up protection.** It buys back early and is in the market 93% of the time, so its worst fall was 53%, against 34% for trading only at the crosses.
-- **It could be luck.** 25% of randomly timed versions matched its return since 1947, and 71% did since 1988.
 - **The lower risk was about a fair trade.** Since 1947, it earned 0.89 points of return for each point of average fall, against 0.86 for buy-and-hold. Since 1988, buy-and-hold was slightly ahead. The cross-only strategy had the best trade in both periods, with 1.06 since 1947.
 - **Perfect timing would be worth a lot.** Buying at every real bottom would have returned 13.6% a year, so better predictions would matter.
 
@@ -197,7 +196,7 @@ The full study, with its checks, is in the [notebook](bear_market_analysis.ipynb
 - **Fitting isn't predicting.** In Trial 1, the curves fitted closely and still couldn't predict the next bear market.
 - **Removing outliers can create a pattern.** In Trial 1, the link between peak and bottom looked strong (r = -0.91) after I removed two bear markets. With all 50 death crosses, r² is 0.02.
 
-**Limitations.** 50 death crosses is a small sample. I also tried several versions of these models, and the more versions I try, the more likely it is that one looks good by luck. The backtest leaves out taxes.
+**Limitations.** 50 death crosses is a small sample. I also tried several versions of these models, and the more versions I try, the more likely it is that one looks good by luck. My strategy's lead over trading only at the crosses is small, so I can't rule out that part of it is luck. The backtest leaves out taxes.
 
 ---
 
