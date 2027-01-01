@@ -1,7 +1,7 @@
 """Backtest a strategy that sells at a death cross and buys back at a predicted bottom. Run with: python backtest.py
 
 Rule: sell the S&P 500 at a death cross, then buy it back on the predicted day of the bottom. The prediction comes
-from whichever of the four models has been the most accurate so far.
+from the best of the four models, scored using only the past. That was the steepest fall at every death cross.
 If the golden cross comes first, buy back then. Otherwise hold the index.
 A signal uses closing prices up to that day. The trade happens one market day later, at the close.
 """

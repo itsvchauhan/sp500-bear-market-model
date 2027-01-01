@@ -2,7 +2,7 @@
   <img src="docs/animations/banner.svg" alt="S&P 500 closing prices in 12 bear markets from 1929 to 2022, each with its lowest price marked" width="100%">
 </p>
 
-**Can you sell the S&P 500 at the start of a downturn and buy it back at the bottom?** I tested this on 99 years of prices. I sliced the history with moving averages, built four models that predict the bottom, and turned them into a trading strategy that always uses the most accurate model so far. I then backtested it over 79 years, with costs and no look-ahead.
+**Can you sell the S&P 500 at the start of a downturn and buy it back at the bottom?** I tested this on 99 years of prices. I sliced the history with moving averages, built four models that predict the bottom, and found the best one. I turned it into a trading strategy, then backtested it over 79 years, with costs and no look-ahead.
 
 I compared it with three simpler strategies. The first two are widely used, and the third is a basic version of my own idea:
 
@@ -96,7 +96,7 @@ I predicted each bottom using only the slices that had already ended. The first 
 | Median guess | 78 | 189 | 46 |
 | Always guess day 0 | 77 | 221 | 36 |
 
-The steepest fall was the most accurate, but only by a few days. Every model struggles in the bear markets, where the bottom comes much later.
+**The steepest fall, or velocity, model was the best,** but only by a few days. Every model struggles in the bear markets, where the bottom comes much later.
 
 **Learning from 12 or from 50.** Learning from only the 12 bear markets makes model 4 the best at predicting bear markets. But over all 40 death crosses, every model missed by less when it learned from all 50:
 
@@ -118,23 +118,18 @@ I turned the predictions into a trading strategy, and tested it in two versions:
 At every death cross:
 
 1. **Sell** the index and hold cash.
-2. **Cycle through all four models.** Replay every slice that is already over, and have each model predict each bottom from the slices before it.
-3. **Score them.** Calculate each model's average miss so far, and pick the smallest.
-4. **Predict.** Refit that model to every slice so far, and predict the bottom of this one.
-5. **Buy back** on the predicted day, or at the golden cross if it comes first.
+2. **Predict the bottom** with the steepest fall model, the best of the four. It is fitted again to every slice that is already over.
+3. **Buy back** on the predicted day, or at the golden cross if it comes first.
 
 **How it learns without look-ahead.** The first 10 death crosses, from 1929 to 1946, are only used to learn from, with no predictions and no trades. The first prediction, in January 1948, learns from those 10. Each time a slice ends, it is added to the data and every model is fitted again, so the last prediction, in April 2025, learns from 49. This is called walk-forward testing with an expanding window.
 
 This is a long-term, passive strategy that trades about once a year. It is not made for short-term trading, where a single bear market can wipe out most of an investment.
-6. **Learn.** Once the slice ends, add its real bottom to the data and score all four models again.
 
-If a model stops working, the system stops using it.
+**How I know it is the best model without look-ahead.** Picking a winner after seeing all the results would be cheating. So at each of the 40 death crosses, I scored all four models using only the slices that were already over. The steepest fall, the blue line, had the smallest average miss every time. An investor at the time would have picked it at every cross, so it is the one model used through the whole backtest. The other three were tested but not used. (When learning from only the 12 bear markets, half the cycle was the best every time.)
 
 <img src="charts/model_scores.png" alt="The average miss of each model over time. The steepest fall is the lowest at every death cross" width="100%">
 
-So far it has picked the steepest fall at all 40 death crosses, so the other three were tested but never used. (The version that learns from only the 12 bear markets always picked half the cycle.) It also means that choosing this model didn't need hindsight.
-
-**An example, from December 21, 2007:** the steepest fall had the smallest miss so far (76 days, against 91, 113 and 111), and it predicted day 46. The strategy sold on December 24 and bought back on March 3, 2008. The real bottom was on day 303, so it bought far too early.
+**An example, from December 21, 2007:** the steepest fall model had the smallest average miss (76 days, against 91, 113 and 111), and it predicted day 46. The strategy sold on December 24 and bought back on March 3, 2008. The real bottom was on day 303, so it bought far too early.
 
 **Keeping it fair:**
 
@@ -192,7 +187,7 @@ The full study, with its checks, is in the [notebook](bear_market_analysis.ipynb
 
 - **Compare with doing nothing.** Beating a simpler strategy looked like a success until I added buy-and-hold.
 - **Use the data an investor would have.** Learning from only the 12 bear markets ignored that nobody can identify them on the day. Using all 50 death crosses cut the average miss of every model.
-- **Choose models without hindsight.** Picking the winner after seeing all the results is a form of look-ahead, so the strategy has to choose as it goes.
+- **Choose models without hindsight.** Picking the winner after seeing all the results is a form of look-ahead, so I checked that the same model was already the best at every death cross, using only the past.
 - **Fitting isn't predicting.** In Trial 1, the curves fitted closely and still couldn't predict the next bear market.
 - **Removing outliers can create a pattern.** In Trial 1, the link between peak and bottom looked strong (r = -0.91) after I removed two bear markets. With all 50 death crosses, r² is 0.02.
 
@@ -227,7 +222,7 @@ The full version is in [`trial_1_quintic_models.ipynb`](trial_1_quintic_models.i
 | File | What it does |
 |---|---|
 | [`bear_market_analysis.ipynb`](bear_market_analysis.ipynb) | The full study, with its outputs saved |
-| [`models.py`](models.py) | Slices the prices, builds the dataset, and holds the four models and the system that picks between them |
+| [`models.py`](models.py) | Slices the prices, builds the dataset, and holds the four models and the check that finds the best one |
 | [`backtest.py`](backtest.py) | Runs the strategy and measures it |
 | [`download_data.py`](download_data.py) | Downloads the prices |
 | [`trial_1_quintic_models.ipynb`](trial_1_quintic_models.ipynb) | My first attempt |
@@ -261,7 +256,7 @@ Built with Python, pandas, NumPy, Matplotlib and Jupyter.
 
 ## Next steps
 
-The system uses one model at a time, and each model uses one fact. The obvious next step is to **fuse all four into a machine learning model**:
+The strategy uses only the best of the four models, and that model uses one fact. The obvious next step is to **fuse all four into a machine learning model**:
 
 1. **Predict if a death cross will become a bear market,** and only sell when it is likely. The test above shows that this is worth the most.
 2. **Then predict the bottom** with a model made for bear markets. It would use my four models as features, and learn how much weight to give each.
