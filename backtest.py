@@ -1,6 +1,7 @@
-"""Backtest the death cross strategy against buy-and-hold. Run with: python backtest.py
+"""Backtest the bottom-timing strategy against three benchmarks. Run with: python backtest.py
 
-Rule: hold the S&P 500 while its 50-day average is above its 200-day average, and hold cash otherwise.
+Rule: sell the S&P 500 at a death cross, then buy it back on the day the model predicts the bottom.
+If the golden cross comes first, buy back then. Otherwise hold the index.
 A signal uses closing prices up to that day. The trade happens one market day later, at the close.
 """
 from pathlib import Path
@@ -8,16 +9,66 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+from download_data import MARKETS
+
 DATA = Path(__file__).resolve().parent / "data"
 YEAR = 252          # market days in a year, used to annualize volatility
 COST = 0.001        # 0.10% of the portfolio (an assumption), paid on every buy and every sell
 LAG = 1             # market days between seeing a signal and trading on it
+FIRST = 3           # bear markets to learn from before the first prediction
+BEAR_DAYS = {pd.Timestamp(cross) for cross, _, _ in MARKETS.values()}    # day 0 of each bear market
 
 
 def cross_signal(close, fast=50, slow=200):
     """1 to hold the index, 0 to hold cash, blank until the slow average exists."""
     fast_sma, slow_sma = close.rolling(fast).mean(), close.rolling(slow).mean()
     return (fast_sma > slow_sma).astype(float).where(slow_sma.notna())
+
+
+def predict_from_peak(past, now):
+    """The peak pattern: a straight line from the days since the 50-day average peaked to the days until the bottom."""
+    line = np.polyfit(past["days since 50SMA peak"], past["bottom"], 1)
+    return np.polyval(line, now["days since 50SMA peak"])
+
+
+def predict_median(past, now):
+    """Benchmark: guess the median of the earlier bear markets."""
+    return past["bottom"].median()
+
+
+def timed_signal(close, predict=predict_from_peak, bear_days=BEAR_DAYS):
+    """Sell at each death cross and buy back at the predicted bottom, or at the golden cross if that comes first.
+
+    Returns the signal and one row per death cross. Each prediction learns only from bear markets that had already
+    ended. Until there are enough of them, the signal waits for the golden cross.
+    """
+    signal, sma50 = cross_signal(close), close.rolling(50).mean()
+    change = signal.dropna().diff()
+    death = [close.index.get_loc(day) for day in change.index[change == -1]]
+    golden = [close.index.get_loc(day) for day in change.index[change == 1]]
+    past, rows = pd.DataFrame(), {}
+    for day in death:
+        end = next((g for g in golden if g > day), len(close))
+        before = sma50.iloc[max(0, day - 250) : day]
+        now = {"days since 50SMA peak": day - close.index.get_loc(before.idxmax()),
+               "recent slope": (1 - sma50.iloc[day - 10] / sma50.iloc[day]) * 1000}
+        wait = np.nan
+        if len(past) >= FIRST:
+            # A bottom predicted in the past means it is already over, so the strategy does not sell.
+            wait = max(0, round(predict(past, now)))
+            signal.iloc[min(day + wait, end) : end] = 1
+        rows[close.index[day]] = {"wait": wait, "days to golden cross": end - day}
+        if close.index[day] in bear_days and end < len(close):    # used only once this bear market is over
+            bottom = int(np.argmin(sma50.iloc[day : end + 1]))
+            past = pd.concat([past, pd.DataFrame([now | {"bottom": bottom}])], ignore_index=True)
+    return signal, pd.DataFrame(rows).T
+
+
+def first_prediction_day(close, bear_days=BEAR_DAYS):
+    """The golden cross that ends the third bear market. Before it, the model has too little to learn from."""
+    change = cross_signal(close).dropna().diff()
+    last = sorted(bear_days)[FIRST - 1]
+    return next(day for day in change.index[change == 1] if day > last)
 
 
 def run_strategy(close, signal, cash_return=None, cost=COST, lag=LAG):
@@ -58,13 +109,15 @@ def performance(returns, cash):
             "max drawdown": drawdown(returns).min()}
 
 
-def compare(close, signal, cash_return=None, **settings):
-    """Performance of the strategy beside buy-and-hold, over the same days."""
-    result = run_strategy(close, signal, cash_return, **settings)
-    table = pd.DataFrame({name: performance(result[name], result.cash) for name in ["strategy", "buy and hold"]}).T
-    table["time in market"] = [result.position.mean(), 1.0]
-    table["trades"] = [int(result.traded.sum()), 1]
-    return table
+def compare(close, signals, cash_return=None, **settings):
+    """One row for each named signal, and one for buy-and-hold, over the same days."""
+    rows = {}
+    for name, signal in signals.items():
+        result = run_strategy(close, signal.reindex(close.index), cash_return, **settings)
+        rows[name] = performance(result.strategy, result.cash) | {
+            "time in market": result.position.mean(), "trades": result.traded.sum()}
+    rows["Buy and hold"] = performance(result["buy and hold"], result.cash) | {"time in market": 1, "trades": 1}
+    return pd.DataFrame(rows).T
 
 
 def load(name):
@@ -85,9 +138,11 @@ def show(table):
 
 if __name__ == "__main__":
     closes, total_return, bills = load("closes"), load("total_return"), load("treasury_bill")
-    signal = cross_signal(closes)
-    print("Price index since 1928, no dividends, cash earns nothing")
-    print(show(compare(closes, signal)).to_string())
+    signals = {"Strategy (predicted bottom)": timed_signal(closes)[0],
+               "Simple crossover (golden cross)": cross_signal(closes),
+               "Median guess": timed_signal(closes, predict_median)[0]}
+    start = first_prediction_day(closes)
+    print(f"Price index since {start:%B %Y}, no dividends, cash earns nothing")
+    print(show(compare(closes[start:], signals)).to_string())
     print("\nDividends reinvested since 1988, cash earns the Treasury bill rate")
-    cash = daily_cash_return(bills, total_return.index)
-    print(show(compare(total_return, signal.reindex(total_return.index), cash)).to_string())
+    print(show(compare(total_return, signals, daily_cash_return(bills, total_return.index))).to_string())

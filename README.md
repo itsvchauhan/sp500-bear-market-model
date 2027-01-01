@@ -2,7 +2,7 @@
   <img src="docs/animations/banner.svg" alt="The 50-day average of the S&P 500 in 12 bear markets from 1929 to 2022, each with its fitted curve" width="100%">
 </p>
 
-**An end-to-end quant research project on 99 years of S&P 500 prices.** I used time-series analysis of the 50- and 200-day moving averages to model 12 historical bear markets and build a downturn signal. I then turned the signal into a rule-based trading strategy and backtested it against buy-and-hold, with a one-day signal lag to prevent look-ahead bias and a cost on every trade.
+**An end-to-end quant research project on 99 years of S&P 500 prices.** I used time-series analysis of the 50- and 200-day moving averages to model 12 historical bear markets and predict when each one reaches its bottom. I then turned the predictions into a rule-based trading strategy that sells at a death cross and buys back at the predicted bottom. I backtested it against three benchmarks, with a one-day signal lag to prevent look-ahead bias and a cost on every trade.
 
 ## The pipeline
 
@@ -12,20 +12,20 @@
 |---|---|---|
 | **1. Time-series analysis** | Computed 50- and 200-day moving averages over 24,865 market days and found every death cross | 50 completed death crosses, 12 of them bear markets |
 | **2. Model historical bear markets** | Fitted a quintic curve to each of the 12 and used calculus to find its peak, steepest fall and bottom | r² from 0.84 to 0.98 |
-| **3. Predictive signal** | Built 4 predictive models of the inflection, bottom and length of a bear market, then tested them | Up to r = -0.91 on the data they were fitted to, but none held up in testing, so the signal is the death cross itself |
-| **4. Rule-based trading strategy** | Sell after a death cross, buy back after a golden cross, trade one day later | 50 exits, in the market 68% of the time |
-| **5. Measure and backtest** | Compared annualized return and maximum drawdown with buy-and-hold, after costs | Same 6.1% annualized return while invested 68% of the time, with a smaller drawdown |
+| **3. Predictive signal** | Built 4 predictive models: 2 for the bottom, 1 for the steepest fall and 1 for the length of a bear market | The peak pattern was the strongest (r = -0.91 on 7 bear markets), so it times the strategy |
+| **4. Rule-based trading strategy** | Sell at a death cross, buy back at the predicted bottom, or at the golden cross if it comes first | 40 death crosses traded since 1947, each predicted only from earlier bear markets |
+| **5. Measure and backtest** | Compared annualized return and maximum drawdown with a simple crossover, a median guess and buy-and-hold, after costs | 6.9% a year with a 39% maximum drawdown, against 8.0% and 57% for buy-and-hold |
 
 ### Backtest results
 
-| | Annualized return | Time invested | Maximum drawdown |
-|---|---|---|---|
-| **Strategy, 1928 to 2026** | 6.1% | 68% | **-51.6%** |
-| Buy-and-hold, 1928 to 2026 | 6.1% | 100% | -86.2% |
-| **Strategy, 1988 to 2026, with dividends and interest** | 10.0% | 76% | **-33.8%** |
-| Buy-and-hold, 1988 to 2026, with dividends and interest | **11.3%** | 100% | -55.3% |
+| | Annualized return, 1947 to 2026 | Maximum drawdown | Annualized return, 1988 to 2026, with dividends and interest | Maximum drawdown |
+|---|---|---|---|---|
+| **Strategy: buy at the predicted bottom** | 6.9% | -39.4% | 9.4% | -33.9% |
+| Simple crossover: buy at the golden cross | 6.9% | -33.9% | 10.0% | -33.8% |
+| Median guess of the bottom | 6.7% | -40.4% | 9.7% | -33.8% |
+| Buy-and-hold | 8.0% | -56.8% | 11.3% | -55.3% |
 
-**The strategy reduced risk. It did not beat the market's return.** The first two rows use prices only, with cash earning nothing. Every trade costs 0.10%. Annualized return (also called CAGR) is the steady yearly growth rate that gives the same final value. The [notebook](bear_market_analysis.ipynb) also reports volatility and Sharpe ratio.
+**The strategy cut the worst loss, but it did not beat the market's return.** Timing the bottom matched the simple crossover from 1947 and trailed it from 1988. The first two columns use prices only, with cash earning nothing. Every trade costs 0.10%. Annualized return (also called CAGR) is the steady yearly growth rate that gives the same final value. The [notebook](bear_market_analysis.ipynb) also reports volatility and Sharpe ratio.
 
 **Jump to:** [How it works](#how-it-works) · [Does it predict the bottom?](#does-it-predict-the-bottom) · [Strategy and backtest](#strategy-and-backtest) · [What I learned](#what-i-learned) · [What I'd improve](#what-id-improve) · [Run it](#run-it)
 
@@ -86,38 +86,32 @@ r² runs from 0.84 to 0.98. That sounds strong, but a 50-day average is smooth, 
 
 **No.** I predicted each bottom using only the bear markets that came before it, which leaves 9 predictions. My two patterns missed by 253 and 273 market days on average. Guessing the median of the earlier bear markets missed by 143.
 
-So the strategy does not rely on a predicted bottom. It uses the death cross and golden cross, which anyone can see on the day they happen.
+A poor guess of the day can still make a useful trade, so the next step tests what the predictions are worth in returns.
 
 ---
 
 ## Strategy and backtest
 
-<img src="charts/backtest.png" alt="Value of $1 from 1928 to 2026 and the fall from the previous high. The strategy and buy-and-hold end at about the same value, but the worst fall is 52% for the strategy and 86% for buy-and-hold" width="100%">
+<img src="charts/backtest.png" alt="Value of $1 from 1947 to 2026 and the fall from the previous high. Buy-and-hold ends higher, at 8.0% a year against 6.9%, but its worst fall is 57% against 39% for the strategy" width="100%">
 
-**The rules:** sell after a death cross and hold cash, then buy back after the next golden cross. The strategy acts on all 50 death crosses, because nobody can know on the day which 12 will become bear markets.
+**The rules:**
+
+1. Sell at a death cross and hold cash.
+2. Predict the bottom from the number of days since the 50-day average peaked, and buy back on that day.
+3. If the golden cross comes first, buy back then. If the predicted bottom is already past, don't sell.
 
 **Keeping it fair:**
 
-- **No look-ahead.** A signal uses prices up to that day's close, and the trade happens at the next day's close. A test checks that changing future prices never changes a past position.
+- **Only the past.** The model is fitted again before every prediction, using only bear markets that had already ended. The backtest starts in July 1947, once there were three to learn from.
+- **No look-ahead.** A signal uses prices up to that day's close, and the trade happens at the next day's close. Tests check that later prices never change an earlier decision.
+- **Every death cross.** The strategy acts on all 40 since 1947, because nobody can know on the day which will become bear markets.
 - **Costs.** Every buy and sell costs 0.10% of the portfolio, which is my assumption.
-- **No tuning.** I used the standard 50- and 200-day averages and did not search for better ones.
 
 **What the checks show:**
 
-- **Where it gains and loses.** The index fell by 17.6% on average while the strategy was out during the 12 bear markets, and rose by 7.6% on average during the other 38 exits.
-- **The lower risk holds up. The return doesn't.** The drawdown was smaller than buy-and-hold with every cost, lag and pair of averages I tried. The return fell below buy-and-hold at a 0.25% cost or a two-day lag.
-- **Predicting the bottom didn't help.** See the comparison below.
-- **Against chance.** From 1928, 3% of randomly timed versions matched the strategy's return. From 1988, 23% did, so the recent evidence is weaker.
-
-**Different ways to buy back.** Every version sells at the death cross. They differ in when they buy back, and none waits past the golden cross:
-
-| Buy back at | Annualized return, 1928 to 2026 | Since 1988, with dividends and interest |
-|---|---|---|
-| **Golden cross (the strategy)** | 6.1% | 10.0% |
-| Bottom predicted from the days since the peak | 6.1% | 9.4% |
-| Bottom predicted from the slope | 5.8% | 9.6% |
-| Median bottom of earlier bear markets | 6.0% | 9.7% |
-| Never sell (buy-and-hold) | 6.1% | 11.3% |
+- **The model rarely sets the day.** The golden cross came first 27 times, and 8 times the predicted bottom was already past. Of the 5 early buys, 2 beat waiting for the golden cross. The worst came in December 2001, when it paid 23% more than the price at the golden cross.
+- **The slope pattern did worse.** It returned 6.4% a year from 1947, with a 51% drawdown.
+- **Against chance.** From 1947, 36% of randomly timed versions matched the return, but only 2% matched the smaller drawdown.
 
 The full tests are in the [notebook](bear_market_analysis.ipynb), and the code is in [`backtest.py`](backtest.py).
 
@@ -127,7 +121,8 @@ The full tests are in the [notebook](bear_market_analysis.ipynb), and the code i
 - **Removing outliers can create a pattern.** The link between peak and bottom looked strong with 7 models (r = -0.91). With all 9 that have both points, it fell to -0.42.
 - **More flexible isn't better.** The quintic fits best, but on hidden stretches at either end it missed by 42.30 percentage points, against 12.22 for a cubic.
 - **Check patterns against chance.** Bear market lengths seemed to follow a 25-year cycle, but 12% to 26% of random orders fit just as well.
-- **Lower risk isn't higher return.** The strategy avoided the worst crashes, but it also missed recoveries, and it earned less than buy-and-hold once dividends were counted.
+- **Lower risk isn't higher return.** The strategy avoided much of the worst crashes, but it also missed recoveries, and it earned less than buy-and-hold.
+- **Compare with the simplest version.** Without the simple crossover as a benchmark, I wouldn't know that my bottom predictions added no return.
 - **Always have a baseline.** Without the simple guess to compare against, I wouldn't know the signal was weak.
 
 ## What I'd improve

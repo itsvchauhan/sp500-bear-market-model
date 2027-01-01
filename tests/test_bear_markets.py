@@ -160,6 +160,34 @@ def test_performance_measures():
     assert bt.drawdown(pd.Series([-0.2, 0.1])).min() == pytest.approx(-0.2)
 
 
+def made_up_cycles():
+    """Eight rises and falls of different lengths, so there are several death and golden crosses."""
+    rng = np.random.default_rng(1)
+    steps = np.concatenate([np.r_[np.full(300 + 20 * i, 0.002), np.full(150 + 10 * i, -0.003)] for i in range(8)])
+    return prices(100 * np.cumprod(1 + steps + rng.normal(0, 0.002, len(steps))))
+
+
+def test_buys_back_after_the_predicted_wait():
+    close = made_up_cycles()
+    plain = bt.cross_signal(close)
+    bears = list(plain.index[plain.diff() == -1])
+    signal, table = bt.timed_signal(close, lambda past, now: 20, set(bears))
+    assert table.wait.isna().sum() == bt.FIRST and (table.wait.dropna() == 20).all()
+    for cross in bears[bt.FIRST :]:
+        day = close.index.get_loc(cross)
+        assert (signal.iloc[day : day + 20] == 0).all() and signal.iloc[day + 20] == 1
+
+
+def test_model_never_uses_future_prices():
+    close = made_up_cycles()
+    plain = bt.cross_signal(close)
+    bears = set(plain.index[plain.diff() == -1])
+    full = bt.timed_signal(close, bear_days=bears)[0]
+    for cut in range(900, len(close), 97):
+        part = bt.timed_signal(close.iloc[:cut], bear_days=bears)[0]
+        assert part.equals(full.iloc[:cut])
+
+
 @pytest.mark.skipif(not (ROOT / "data/bear_market_data.csv").exists(), reason="data file not in the repo")
 def test_data_file():
     data = pd.read_csv(ROOT / "data/bear_market_data.csv")
