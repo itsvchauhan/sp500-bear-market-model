@@ -137,7 +137,7 @@ So far it has picked the steepest fall at all 40 death crosses, so the other thr
 
 ## Results
 
-<img src="charts/backtest.png" alt="Value of $1 from 1947 to 2026 and the fall from the previous high, for buy-and-hold at 8.0% a year, my strategy at 7.7%, the median guess at 7.4%, cross-only at 6.9% and the 12 bear market version at 6.6%" width="100%">
+<img src="charts/backtest.png" alt="Value of $1 from 1947 to 2026, for buy-and-hold at 8.0% a year, my strategy at 7.7%, the median guess at 7.4%, cross-only at 6.9% and the 12 bear market version at 6.6%" width="100%">
 
 - **Learning from all 50 death crosses beat learning from the 12 bear markets,** by 1.1 points a year since 1947. The rest of this list is about that version.
 - **It beat trading only at the crosses,** by 0.8 points a year since 1947 and 0.4 since 1988. Buying back early beat waiting for the golden cross 24 times out of 34.
