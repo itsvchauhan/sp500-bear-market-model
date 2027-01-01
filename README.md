@@ -4,6 +4,12 @@
 
 **Can you sell the S&P 500 at the start of a downturn and buy it back at the bottom?** I tested this on 99 years of prices. I sliced the history with moving averages, built four models that predict the bottom, and turned them into a trading strategy that always uses the most accurate model so far. I then backtested it over 79 years, with costs and no look-ahead.
 
+I compared it with three simpler strategies. The first two are widely used, and the third is a basic version of my own idea:
+
+- **Buy-and-hold:** buy the index once and never sell. This is the traditional choice for long-term, passive investors.
+- **Cross-only:** sell at a death cross, when the 50-day average falls below the 200-day, and buy back at the golden cross, when it rises above it again. Traders widely follow these two signals.
+- **Median guess:** sell at a death cross, and always buy back after the median number of days that past falls took to reach the bottom. It tests if my models add anything.
+
 **The answer: my strategy beat the simpler ways of timing the market, but not buy-and-hold.**
 
 | | Annualized return, 1947 to 2026 | After inflation | Worst fall | Average fall | Annualized return, 1988 to 2026, with dividends and interest |
