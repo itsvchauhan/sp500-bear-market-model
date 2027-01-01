@@ -170,6 +170,8 @@ The 12 bear markets strangely show a stronger fit than all 50 death crosses. So 
 
 Switching would also work. Trading only at the crosses in bear markets, and using my strategy at the other death crosses, would return 8.8% with a worst fall of 34%.
 
+**This is a theoretical optimum, not a result of my strategy.** Of the strategies I tested, 10.0% a year is the most that telling the two types of death crosses apart perfectly could have earned. A real model would sometimes be wrong, so it would earn less.
+
 **The 12 bear market version would beat buy-and-hold.** So if I can develop a way to tell a regular death cross from an impending bear market, that model could do well.
 
 Two cautions. The stronger fit can also come from the small sample, because a flexible curve can fit 12 points by luck. And two simpler strategies gain even more, guessing the median bottom of past bear markets and trading only at the crosses, so most of the value is in spotting the bear market, not in predicting its bottom.
