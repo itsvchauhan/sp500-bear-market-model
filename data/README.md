@@ -1,1 +1,1 @@
-Put closes.csv and bear_market_data.csv here. The main README explains how to rebuild them.
+The price files go here. Run `python download_data.py` from the main folder to make them.
