@@ -8,6 +8,8 @@ An end-to-end quantitative research project:
 
 **Can you sell the S&P 500 at the start of a downturn and buy it back at the bottom?** I tested this on 99 years of prices, or 24,865 market days. I sliced the history with moving averages, built four models that predict the bottom, and found the best one. I turned it into a trading strategy, then backtested it over 79 years, with costs and no look-ahead.
 
+A **bear market** is usually defined as a fall of at least 20% from a recent high. In this project, it is a death cross followed by a fall that large, and it must also meet [three other conditions](#1-slice-the-price-history-with-moving-averages). Of the 50 death crosses I studied, 12 became bear markets.
+
 I compared it with three simpler strategies. The first two are widely used, and the third is a basic version of my own idea:
 
 - **Buy-and-hold:** buy the index once and never sell. This is the traditional choice for long-term, passive investors.
@@ -44,17 +46,14 @@ Each slice runs from a **death cross**, when the 50-day average falls below the 
 
 <img src="charts/slices.png" alt="The S&P 500 from 1927 to 2026 on a log scale, with the 12 bear markets and the 38 other death crosses shaded" width="100%">
 
-Only 12 of the 50 became bear markets. The models still learn from all 50, because on the day of a death cross nobody knows which kind it is.
-
-<details>
-<summary>The four conditions for a bear market</summary>
+**What counts as a bear market.** The usual definition is a fall of at least 20% from a recent high. To apply it the same way every time, I call a slice a bear market only if it meets all four conditions:
 
 1. The index falls at least 20% from its peak before the golden cross.
 2. The peak is within the past 250 market days (about a year) and is the highest close in 3 years.
 3. At least two calendar months separate the death and golden crosses.
 4. The lowest close comes on or after the day of the death cross.
 
-</details>
+Only 12 of the 50 became bear markets. The models still learn from all 50, because on the day of a death cross nobody knows which kind it is.
 
 ### 2. Create a dataset
 
@@ -140,7 +139,7 @@ This is a long-term, passive strategy that trades about once a year. It is not m
 **Keeping it fair:**
 
 - **Only the past.** The models are fitted and scored again before every prediction, using only slices that had ended.
-- **No look-ahead.** A signal uses prices up to that day's close, and the trade happens at the next day's close. Tests check that later prices never change an earlier decision.
+- **No look-ahead.** A signal uses prices up to that day's close, and the trade happens at the next day's close.
 - **Every death cross.** The strategy trades all 40 since 1947, including the ones that reversed within days.
 - **Costs.** Every buy and sell costs 0.10% of the portfolio, which is my assumption.
 
@@ -241,8 +240,6 @@ python download_data.py
 python backtest.py
 jupyter notebook bear_market_analysis.ipynb
 ```
-
-`pytest` runs the tests.
 
 <details>
 <summary>Data sources</summary>
