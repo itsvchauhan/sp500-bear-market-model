@@ -140,7 +140,7 @@ This is a long-term, passive strategy that trades about once a year. It is not m
 **Keeping it fair:**
 
 - **Only the past.** The models are fitted and scored again before every prediction, using only slices that had ended.
-- **No look-ahead.** A signal uses prices up to that day's close, and the trade happens at the next day's close. Tests check that later prices never change an earlier decision.
+- **No look-ahead.** A signal uses prices up to that day's close, and the trade happens at the next day's close.
 - **Every death cross.** The strategy trades all 40 since 1947, including the ones that reversed within days.
 - **Costs.** Every buy and sell costs 0.10% of the portfolio, which is my assumption.
 
@@ -241,8 +241,6 @@ python download_data.py
 python backtest.py
 jupyter notebook bear_market_analysis.ipynb
 ```
-
-`pytest` runs the tests.
 
 <details>
 <summary>Data sources</summary>
